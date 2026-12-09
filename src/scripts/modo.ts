@@ -952,135 +952,96 @@ async function portal() {
   c.remove();
 }
 
-// Painéis inclinados com pôr do sol neon (no clima de GTA VI), com a tela de jogo
-// adaptada para a biologia: hélices no lugar das estrelas de procurado, contador de
-// pares de bases no lugar do dinheiro, minimapa com uma célula e rota até o núcleo,
-// barras de vida e colete.
-async function neon() {
+// Troca de personagem (no clima de GTA): a "câmera" sobe, o site encolhe e embaça,
+// aparece a vista de cima, que aqui é um tecido de células com uma rota rosa; a câmera
+// desliza para o lado e desce de novo no site novo. Nada é cortado: o site real só
+// diminui e volta.
+async function gta() {
   const { c, g, w, h } = criarTela();
-  const vw = document.documentElement.clientWidth || w;
-  const inc = h * 0.35, n = 5;
-  const bw = (w + inc) / n + 2;
-  const degrade = g.createLinearGradient(0, 0, 0, h);
-  degrade.addColorStop(0, '#2b0f4c'); degrade.addColorStop(0.45, '#ff3d8b'); degrade.addColorStop(0.75, '#ff8a3d'); degrade.addColorStop(1, '#ffd166');
-  const tons = ['#00000000', '#00000022', '#00000044', '#00000011', '#00000033'];
-  const silhueta = (x0: number, i: number) => { // hélice escura dentro de alguns painéis
-    if (i % 2) return;
-    const cx = x0 + inc * 0.5 + bw / 2, amp = bw * 0.22;
-    g.strokeStyle = 'rgba(30,5,40,.35)'; g.lineWidth = Math.max(4, bw * 0.05);
-    for (const fase of [0, Math.PI]) {
-      g.beginPath();
-      for (let y = 0; y <= h; y += 8) { const x = cx - (y / h) * inc * 0.5 + Math.sin(y / 40 + fase) * amp; y ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke();
-    }
-  };
-  const painel = (i: number, dx: number) => {
-    const x0 = -inc + i * (bw - 2) + dx;
-    g.beginPath();
-    g.moveTo(x0 + inc, 0); g.lineTo(x0 + inc + bw, 0); g.lineTo(x0 + bw, h); g.lineTo(x0, h); g.closePath();
-    g.fillStyle = degrade; g.fill();
-    g.fillStyle = tons[i]; g.fill();
-    g.save(); g.clip(); silhueta(x0, i); g.restore();
-  };
-  const helice = (x: number, y: number, s: number, aceso: boolean) => {
-    g.lineWidth = 2.5; g.strokeStyle = aceso ? '#ffffff' : 'rgba(255,255,255,.3)';
-    for (const fase of [0, Math.PI]) {
-      g.beginPath();
-      for (let k = 0; k <= 16; k++) { const yy = y + (k / 16) * s; const xx = x + s * 0.3 + Math.sin((k / 16) * Math.PI * 2 + fase) * s * 0.28; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
-      g.stroke();
-    }
-  };
-  const hud = (alfa: number) => {
+  const pf = document.querySelector<HTMLElement>('.pf');
+  const origem = `50% ${scrollY + innerHeight / 2}px`;
+  const tam = 70;
+  const celulas: { x: number; y: number; r: number; cor: string }[] = [];
+  for (let y = -tam; y < h + tam; y += tam * 0.86) for (let x = -tam; x < w * 2 + tam; x += tam) {
+    celulas.push({ x: x + (Math.random() - 0.5) * 18 + (Math.round(y / tam) % 2 ? tam / 2 : 0), y: y + (Math.random() - 0.5) * 18, r: tam * (0.38 + Math.random() * 0.1), cor: Math.random() < 0.12 ? '#7a3b6b' : '#2f5d48' });
+  }
+  const nuvens = Array.from({ length: 9 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 80 + Math.random() * 140 }));
+  const mapa = (dx: number, alfa: number, subida: number) => {
     g.globalAlpha = alfa;
-    const s = Math.max(18, Math.min(28, vw / 30));
-    for (let i = 0; i < 5; i++) helice(vw - 20 - (5 - i) * s * 0.8, 20, s, i < 3);
-    g.font = `800 ${Math.round(s * 0.95)}px 'Space Grotesk', system-ui, sans-serif`;
-    g.textAlign = 'right'; g.textBaseline = 'top';
-    const dinheiro = '3.200.000.000 bp';
-    g.lineWidth = 5; g.strokeStyle = '#0b2a10'; g.strokeText(dinheiro, vw - 20, 28 + s);
-    g.fillStyle = '#7dff7d'; g.fillText(dinheiro, vw - 20, 28 + s);
-    // minimapa com uma célula
-    const r = Math.max(46, Math.min(78, Math.min(vw, h) * 0.11));
-    const mx = 20 + r, my = h - 40 - r;
-    g.save();
-    g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.clip();
-    g.fillStyle = '#1d2b24'; g.fillRect(mx - r, my - r, r * 2, r * 2);
-    g.strokeStyle = '#6fbf8a'; g.lineWidth = 3; g.beginPath(); g.ellipse(mx + r * 0.1, my - r * 0.05, r * 0.8, r * 0.62, 0.3, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#3d6b52'; g.beginPath(); g.arc(mx + r * 0.3, my - r * 0.15, r * 0.24, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#8fd18f'; [[-0.35, 0.2], [-0.1, 0.35], [0.05, -0.4], [-0.45, -0.2]].forEach(([a, b]) => { g.beginPath(); g.ellipse(mx + a * r, my + b * r, r * 0.1, r * 0.05, 0.5, 0, Math.PI * 2); g.fill(); });
-    g.strokeStyle = '#ff4fa3'; g.lineWidth = 3; g.beginPath(); g.moveTo(mx - r * 0.1, my + r * 0.55); g.lineTo(mx - r * 0.2, my + r * 0.1); g.lineTo(mx + r * 0.3, my - r * 0.15); g.stroke();
-    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(mx + r * 0.3, my - r * 0.15, r * 0.07, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(mx - r * 0.1, my + r * 0.48); g.lineTo(mx - r * 0.18, my + r * 0.64); g.lineTo(mx - r * 0.02, my + r * 0.64); g.closePath(); g.fill();
-    g.restore();
-    g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#111'; g.fillRect(mx - r, my + r + 8, r * 2, 9);
-    g.fillStyle = '#4bd16b'; g.fillRect(mx - r + 1, my + r + 9, r * 1.2, 7);
-    g.fillStyle = '#4aa3ff'; g.fillRect(mx - r + 1 + r, my + r + 9, r * 0.98 * 0.7, 7);
+    g.fillStyle = '#1b2a22'; g.fillRect(0, 0, w, h);
+    celulas.forEach((q) => {
+      const x = q.x - dx;
+      if (x < -tam || x > w + tam) return;
+      g.fillStyle = q.cor; g.beginPath(); g.arc(x, q.y, q.r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(x + q.r * 0.15, q.y - q.r * 0.1, q.r * 0.32, 0, Math.PI * 2); g.fill();
+    });
+    g.strokeStyle = '#ff4fa3'; g.lineWidth = 5; g.lineJoin = 'round'; // rota
+    g.beginPath(); g.moveTo(w * 0.15 - dx * 0.5, h * 0.75); g.lineTo(w * 0.45 - dx * 0.5, h * 0.55); g.lineTo(w * 0.9 - dx * 0.5, h * 0.35); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.55)'; // nuvens passando (a câmera sobe ou desce)
+    nuvens.forEach((n) => { const y = ((n.y + subida * h * 1.5) % (h + 400)) - 200; g.beginPath(); g.ellipse(n.x, y, n.r, n.r * 0.45, 0, 0, Math.PI * 2); g.fill(); });
     g.globalAlpha = 1;
   };
-  await animar((t) => {
-    const p = Math.min(t / 800, 1);
-    g.clearRect(0, 0, w, h);
-    for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.1) / 0.6))) * (w + inc * 2));
-    if (p > 0.6) hud((p - 0.6) / 0.4);
-    return p < 1;
-  });
-  trocar();
-  await esperar(450);
-  await animar((t) => {
-    const p = Math.min(t / 800, 1);
-    g.clearRect(0, 0, w, h);
-    for (let i = 0; i < n; i++) painel(i, -suave(limitar((p - (n - 1 - i) * 0.1) / 0.6)) * (w + inc * 2));
-    hud(Math.max(0, 1 - p * 2.5));
-    return p < 1;
-  });
-  c.remove();
+  if (pf) { pf.style.transformOrigin = origem; pf.style.transition = 'none'; }
+  try {
+    await animar((t) => { // sobe
+      const p = Math.min(t / 800, 1), e = suave(p);
+      if (pf) { pf.style.transform = `scale(${1 - 0.65 * e})`; pf.style.filter = `blur(${3 * e}px)`; }
+      g.clearRect(0, 0, w, h);
+      mapa(0, limitar((p - 0.25) / 0.6), p);
+      return p < 1;
+    });
+    trocar();
+    await animar((t) => { // desliza para o lado, como quem procura o outro personagem
+      const p = Math.min(t / 700, 1);
+      g.clearRect(0, 0, w, h);
+      mapa(suave(p) * w * 0.8, 1, 1);
+      return p < 1;
+    });
+    await animar((t) => { // desce
+      const p = Math.min(t / 800, 1), e = suave(p);
+      if (pf) { pf.style.transform = `scale(${0.35 + 0.65 * e})`; pf.style.filter = `blur(${3 * (1 - e)}px)`; }
+      g.clearRect(0, 0, w, h);
+      mapa(w * 0.8, 1 - limitar(p / 0.7), 1 - p);
+      return p < 1;
+    });
+  } finally {
+    if (pf) { pf.style.transform = ''; pf.style.filter = ''; pf.style.transformOrigin = ''; pf.style.transition = ''; }
+    c.remove();
+  }
 }
 
-// Início de batalha (no clima dos jogos de Pokémon), sem piscar a tela: quadrados
-// com uma bola simplificada (metade vermelha, metade branca, faixa e botão) fecham em
-// espiral de fora para dentro e abrem de dentro para fora.
+// Bola simplificada (no clima de Pokémon), sem piscar: uma bola só cresce girando do
+// centro até cobrir a tela e depois se abre ao meio, revelando o site novo.
 async function batalha() {
   const { c, g, w, h } = criarTela();
-  const tam = Math.max(40, Math.round(Math.min(w, h) / 9));
-  const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
-  const espiral: [number, number][] = [];
-  let topo = 0, baixo = ny - 1, esq = 0, dir = nx - 1;
-  while (topo <= baixo && esq <= dir) {
-    for (let x = esq; x <= dir; x++) espiral.push([x, topo]);
-    topo++;
-    for (let y = topo; y <= baixo; y++) espiral.push([dir, y]);
-    dir--;
-    if (topo <= baixo) { for (let x = dir; x >= esq; x--) espiral.push([x, baixo]); baixo--; }
-    if (esq <= dir) { for (let y = baixo; y >= topo; y--) espiral.push([esq, y]); esq++; }
-  }
-  const bola = (cx: number, cy: number, r: number) => {
-    g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#e3350d'; g.beginPath(); g.arc(cx, cy, r, Math.PI, Math.PI * 2); g.fill();
-    g.fillStyle = '#16161a'; g.fillRect(cx - r, cy - r * 0.09, r * 2, r * 0.18);
-    g.beginPath(); g.arc(cx, cy, r * 0.32, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(cx, cy, r * 0.19, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#16161a'; g.lineWidth = Math.max(2, r * 0.09); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy) + 30;
+  const VERM = '#e3350d', BRANCO = '#f4f4f4', PRETO = '#16161a';
+  const metade = (r: number, de: number, cor: string, dy: number) => {
+    g.fillStyle = cor; g.beginPath(); g.arc(cx, cy + dy, r, de, de + Math.PI); g.closePath(); g.fill();
+    g.fillStyle = PRETO; g.fillRect(cx - r, cy + dy + (de === 0 ? 0 : -r * 0.06), r * 2, r * 0.06);
   };
-  const N = espiral.length;
-  let feitos = 0;
   await animar((t) => {
     const p = Math.min(t / 900, 1);
-    const total = Math.floor(p * N);
-    for (; feitos < total; feitos++) {
-      const [x, y] = espiral[feitos];
-      g.fillStyle = '#1b1d2a'; g.fillRect(x * tam, y * tam, tam, tam);
-      bola(x * tam + tam / 2, y * tam + tam / 2, tam * 0.36);
-    }
+    const r = suave(p) * R, giro = (1 - suave(p)) * Math.PI * 1.5;
+    g.clearRect(0, 0, w, h);
+    if (r < 1) return true;
+    g.save(); g.translate(cx, cy); g.rotate(giro); g.translate(-cx, -cy);
+    metade(r, Math.PI, VERM, 0);
+    metade(r, 0, BRANCO, 0);
+    g.fillStyle = PRETO; g.beginPath(); g.arc(cx, cy, r * 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = BRANCO; g.beginPath(); g.arc(cx, cy, r * 0.18, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = PRETO; g.lineWidth = Math.max(2, r * 0.05); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.restore();
     return p < 1;
   });
   trocar();
   await esperar(150);
-  let limpos = 0;
   await animar((t) => {
     const p = Math.min(t / 800, 1);
-    const total = Math.floor(p * N);
-    for (; limpos < total; limpos++) { const [x, y] = espiral[N - 1 - limpos]; g.clearRect(x * tam, y * tam, tam, tam); }
+    const d = suave(p) * (h / 2 + R);
+    g.clearRect(0, 0, w, h);
+    metade(R, Math.PI, VERM, -d);
+    metade(R, 0, BRANCO, d);
     return p < 1;
   });
   c.remove();
@@ -1097,15 +1058,65 @@ const TALOS: Record<string, { linhas: string[]; fim: string; iteracao: string; l
 const textosTalos = () => TALOS[(raiz.lang || 'pt').slice(0, 2)] ?? TALOS.pt;
 
 // 1. Terminal do bibliotecário: uma pergunta sobre o que é ser uma pessoa, a terceira
-// opção é escolhida sozinha e o terminal inicia "nova iteração".
+// opção é escolhida sozinha e o terminal inicia "nova iteração". Do lado de fora da
+// janela, um androide (desenho próprio, no estilo dos robôs do jogo: casca branca,
+// rosto escuro, juntas pretas) digita e acena com a cabeça quando a resposta sai.
+function robo(g: Ctx, x: number, chao: number, H: number, t: number, aceno: number, olhaDireita: boolean) {
+  const u = H;
+  g.save();
+  g.translate(x, chao);
+  if (!olhaDireita) g.scale(-1, 1);
+  const BRANCO = '#e9ecef', SOMBRA = '#bfc5cc', JUNTA = '#1b1e24', OLHO = '#9fe3ff';
+  const membro = (pts: number[][], larg: number) => {
+    g.strokeStyle = BRANCO; g.lineWidth = larg * u; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a * u, b * u) : g.moveTo(a * u, b * u))); g.stroke();
+    g.fillStyle = JUNTA; pts.slice(0, -1).forEach(([a, b]) => { g.beginPath(); g.arc(a * u, b * u, larg * u * 0.42, 0, Math.PI * 2); g.fill(); });
+  };
+  // perna de trás e braço de trás (mais escuros)
+  g.globalAlpha = 0.85;
+  membro([[-0.04, -0.42], [-0.05, -0.2], [-0.06, 0]], 0.065);
+  membro([[-0.1, -0.7], [-0.13, -0.55], [-0.11, -0.42]], 0.05);
+  g.globalAlpha = 1;
+  // bacia, tronco e pescoço
+  g.fillStyle = JUNTA; g.beginPath(); g.roundRect(-0.08 * u, -0.47 * u, 0.16 * u, 0.07 * u, 0.02 * u); g.fill();
+  g.fillStyle = BRANCO; g.beginPath(); g.roundRect(-0.12 * u, -0.76 * u, 0.24 * u, 0.3 * u, 0.06 * u); g.fill();
+  g.fillStyle = SOMBRA; g.fillRect(-0.005 * u, -0.72 * u, 0.01 * u, 0.22 * u);
+  g.fillStyle = JUNTA; g.fillRect(-0.025 * u, -0.8 * u, 0.05 * u, 0.06 * u);
+  // perna da frente
+  membro([[0.04, -0.42], [0.05, -0.2], [0.04, 0]], 0.07);
+  // cabeça (acena: gira um pouco para baixo)
+  g.save();
+  g.translate(0, -0.8 * u);
+  g.rotate(aceno * 0.25);
+  g.fillStyle = BRANCO; g.beginPath(); g.ellipse(0, -0.09 * u, 0.085 * u, 0.105 * u, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = JUNTA; g.beginPath(); g.ellipse(0.035 * u, -0.085 * u, 0.055 * u, 0.075 * u, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = OLHO; g.shadowColor = OLHO; g.shadowBlur = 10;
+  g.globalAlpha = 0.75 + 0.25 * Math.sin(t / 300);
+  g.fillRect(0.03 * u, -0.1 * u, 0.045 * u, 0.008 * u);
+  g.globalAlpha = 1; g.shadowBlur = 0;
+  g.restore();
+  // braço da frente, digitando
+  const dedo = Math.sin(t / 90) * 0.008;
+  membro([[0.1, -0.7], [0.2, -0.56], [0.31, -0.6 + dedo]], 0.055);
+  g.restore();
+}
+
 async function talos() {
   const { c, g, w, h } = criarTela();
   const T = textosTalos();
   const vw = document.documentElement.clientWidth || w;
   const fs = vw < 520 ? 12 : 14, lh = fs * 1.9;
-  const JW = Math.min(vw - 24, 640), JH = lh * (T.linhas.length + 3) + 44;
-  const jx = vw / 2 - JW / 2, jy = Math.max(16, h * 0.4 - JH / 2);
   const todas = [...T.linhas, '', T.fim];
+  const JH = lh * (T.linhas.length + 3) + 44;
+  // robô ao lado da janela quando cabe; no celular, embaixo dela
+  const lado = vw >= 860;
+  const RH = lado ? Math.min(h * 0.6, 380) : Math.min(220, Math.max(120, h - JH - 80));
+  const JW = lado ? Math.min(vw - RH * 0.6 - 48, 640) : Math.min(vw - 24, 640);
+  const bloco = lado ? JW + RH * 0.6 + 24 : JW;
+  const jx = lado ? vw / 2 - bloco / 2 + RH * 0.6 + 24 : vw / 2 - JW / 2;
+  const jy = lado ? Math.max(16, h * 0.45 - JH / 2) : Math.max(16, (h - JH - RH - 30) / 2);
+  const rx = lado ? jx - 24 - RH * 0.36 : vw / 2 - RH * 0.15;
+  const rchao = lado ? jy + JH / 2 + RH * 0.45 : jy + JH + 20 + RH;
   const total = todas.reduce((s, l) => s + l.length, 0);
   const janela = (mostrar: number, escolhida: boolean) => {
     g.fillStyle = '#15181d'; g.fillRect(jx, jy, JW, JH);
@@ -1125,19 +1136,25 @@ async function talos() {
     });
   };
   const ate4 = todas.slice(0, 5).reduce((s, l) => s + l.length, 0);
+  const cena = (t: number, mostrar: number, alfa: number) => {
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = alfa * 0.92; g.fillStyle = '#0b0d10'; g.fillRect(0, 0, w, h);
+    g.globalAlpha = alfa;
+    const escolhida = mostrar > ate4 + 4;
+    janela(mostrar, escolhida);
+    const aceno = escolhida ? Math.max(0, Math.sin(Math.min(1, (mostrar - ate4) / 30) * Math.PI)) : 0;
+    robo(g, rx, rchao, RH, t, aceno, lado);
+    g.globalAlpha = 1;
+  };
   await animar((t) => {
     const p = Math.min(t / 2300, 1);
-    g.clearRect(0, 0, w, h);
-    g.globalAlpha = Math.min(1, t / 250) * 0.92; g.fillStyle = '#0b0d10'; g.fillRect(0, 0, w, h); g.globalAlpha = Math.min(1, t / 250);
-    const mostrar = Math.floor(Math.min(1, p / 0.85) * total);
-    janela(mostrar, mostrar > ate4 + 4);
-    g.globalAlpha = 1;
+    cena(t, Math.floor(Math.min(1, p / 0.85) * total), Math.min(1, t / 250));
     return p < 1;
   });
-  g.fillStyle = '#0b0d10'; g.fillRect(0, 0, w, h); janela(total, true);
   trocar();
   await animar((t) => {
     const p = Math.min(t / 500, 1);
+    cena(t + 2300, total, 1);
     c.style.opacity = String(1 - suave(p));
     return p < 1;
   });
@@ -1240,7 +1257,7 @@ async function talosTorre() {
 
 const EFEITOS: Record<string, () => Promise<void>> = {
   matrix, dna, helice, helices, gel, cromatograma, pixels, alinhamento, boot, crt, glitch, embaralhar,
-  anel, delorean, hiperespaco, nave, portal, neon, batalha, talos, 'talos-olho': talosOlho, 'talos-torre': talosTorre,
+  anel, delorean, hiperespaco, nave, portal, gta, batalha, talos, 'talos-olho': talosOlho, 'talos-torre': talosTorre,
 };
 
 // Sem ?efeito= na URL, a animação é sorteada pelo sentido da troca. A hélice com
