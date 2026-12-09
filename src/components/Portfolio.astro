@@ -6,11 +6,12 @@
 import { Image } from 'astro:assets';
 import foto from '../assets/alef.jpg';
 import type { Versao, Publicos } from '../conteudo/pt';
-import { conteudos, linguas, caminho, type Lingua } from '../conteudo';
+import { conteudos, linguas, caminho, terminal, type Lingua } from '../conteudo';
 
 interface Props { versao: Versao; lingua?: Lingua; seletor?: boolean }
 const { versao, lingua = 'pt', seletor = false } = Astro.props;
 const C = conteudos[lingua];
+const T = terminal[lingua];
 
 const alvos = ['dados', 'bioinfo', 'biodiv'] as const;
 
@@ -44,40 +45,52 @@ const seq = Array.from({ length: 160 }, () => {
 const bases = ['a', 'c', 'g', 't'];
 ---
 <main class="pf" data-v={versao}>
-  <nav class="linguas" aria-label={C.textos.idioma}>
-    {linguas.map((l) => (
-      <a href={caminho(l.id, versao)} hreflang={conteudos[l.id].lang} lang={conteudos[l.id].lang} aria-current={l.id === lingua ? 'page' : undefined} data-lingua={l.id}>{l.rotulo}</a>
-    ))}
-  </nav>
+  <div class="barra">
+    {seletor ? (
+      <div class="abas seletor" role="group" aria-label={C.textos.verComo}>
+        {C.versoes.map((v) => (
+          <button type="button" data-set={v.id} aria-pressed={v.id === versao ? 'true' : 'false'} title={v.rotulo}>
+            <span class="arq">{T.arquivos[v.id]}</span><span class="rot">{v.rotulo}</span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div class="abas"><span class="aba-fixa" aria-hidden="true">{T.arquivos[versao]}</span></div>
+    )}
+    <div class="ferramentas">
+      <nav class="linguas" aria-label={C.textos.idioma}>
+        {linguas.map((l) => (
+          <a href={caminho(l.id, versao)} hreflang={conteudos[l.id].lang} lang={conteudos[l.id].lang} aria-current={l.id === lingua ? 'page' : undefined} data-lingua={l.id}>{l.rotulo}</a>
+        ))}
+      </nav>
+      <button type="button" class="modo" aria-pressed="false" title={T.modo} aria-label={T.modo}>&gt;_</button>
+    </div>
+  </div>
   <div class="seq" aria-hidden="true">
     {seq.map((b) => <span class={b.toLowerCase()}>{b}</span>)}
   </div>
 
   <header class="hero">
     <div class="foto">
+      <p class="foto-barra" aria-hidden="true"><span>● ● ●</span> alef.jpg</p>
       <Image src={foto} alt={`${C.textos.fotoDe}${C.textos.fotoDe.endsWith("：") ? "" : " "}${C.perfil.nome}`} widths={[240, 480]} sizes="240px" loading="eager" />
     </div>
     <div class="intro">
-      <p class="kicker">ATG <span>·</span> {C.textos.inicio}</p>
+      <p class="comentario"># ATG · {C.textos.inicio}</p>
+      <p class="cmd"><span class="ps">alef@sp:~$</span> whoami</p>
       <h1>{C.perfil.nome}</h1>
+      <p class="cmd"><span class="ps">alef@sp:~$</span> cat {T.cargo}</p>
       {versoesTexto.map((v) => <p class="titulo" data-so={seletor ? v : undefined}>{C.perfil.titulo[v]}</p>)}
+      <p class="cmd"><span class="ps">alef@sp:~$</span> cat {T.sobre}</p>
       <p class="frase">{C.perfil.frase}</p>
       {versoesTexto.map((v) => <p class="apresentacao" data-so={seletor ? v : undefined}>{C.perfil.apresentacao[v]}</p>)}
       <nav class="contato" aria-label={C.textos.contato}>
         <a class="botao principal" href={`mailto:${C.contato.email}`}>{C.contato.email}</a>
         {C.contato.links.map((l) => <a class="botao" href={l.url} rel="me noopener" target="_blank">{l.rotulo}</a>)}
       </nav>
+      <p class="cmd fim-prompt" aria-hidden="true"><span class="ps">alef@sp:~$</span> <span class="cursor"></span></p>
     </div>
   </header>
-
-  {seletor && (
-    <div class="seletor" role="group" aria-label={C.textos.verComo}>
-      <span>{C.textos.verComo}</span>
-      {C.versoes.map((v) => (
-        <button type="button" data-set={v.id} aria-pressed={v.id === versao ? 'true' : 'false'}>{v.rotulo}</button>
-      ))}
-    </div>
-  )}
 
   <section aria-labelledby="h-dest">
     <h2 id="h-dest"><span class="base a">A</span>{C.textos.destaques}</h2>
@@ -160,10 +173,23 @@ const bases = ['a', 'c', 'g', 't'];
   </div>
 
   <footer>
-    <p class="kicker">TAA <span>·</span> {C.textos.fim}</p>
+    <p class="comentario"><span class="ps">alef@sp:~$</span> exit <span class="cinza"># TAA · {C.textos.fim}</span></p>
     <p><a href={`mailto:${C.contato.email}`}>{C.contato.email}</a> · {C.perfil.local}</p>
   </footer>
 </main>
+
+<script>
+  // Botão >_ : liga e desliga o modo terminal (lembra a escolha neste navegador).
+  const raiz = document.documentElement;
+  const bModo = document.querySelector<HTMLButtonElement>('.pf .modo')!;
+  const marcar = () => bModo.setAttribute('aria-pressed', String(raiz.dataset.modo === 'terminal'));
+  marcar();
+  bModo.addEventListener('click', () => {
+    if (raiz.dataset.modo === 'terminal') delete raiz.dataset.modo; else raiz.dataset.modo = 'terminal';
+    try { localStorage.setItem('pf-modo', raiz.dataset.modo ?? ''); } catch {}
+    marcar();
+  });
+</script>
 
 {seletor && (
   <script>
@@ -208,10 +234,6 @@ const bases = ['a', 'c', 'g', 't'];
   .pf[data-v='bioinfo'] [data-p] { order: var(--o-bioinfo); }
   .pf[data-v='biodiv'] [data-p] { order: var(--o-biodiv); }
 
-  .pf .linguas { display: flex; justify-content: flex-end; gap: 4px; padding-top: 12px; font-family: var(--mono); font-size: .8rem; }
-  .pf .linguas a { color: var(--suave); text-decoration: none; padding: 4px 8px; border-radius: 6px; border: 1px solid transparent; }
-  .pf .linguas a:hover { color: var(--a); border-color: var(--borda); }
-  .pf .linguas a[aria-current] { color: var(--texto); border-color: var(--borda); background: var(--fundo-2); }
   .pf .seq { font-family: var(--mono); font-size: 11px; letter-spacing: .35em; white-space: nowrap; overflow: hidden; opacity: .35; padding: 14px 0; user-select: none; }
   .pf .seq .a { color: var(--a); } .pf .seq .c { color: var(--c); } .pf .seq .g { color: var(--g); } .pf .seq .t { color: var(--t); }
 
@@ -219,10 +241,8 @@ const bases = ['a', 'c', 'g', 't'];
   .pf .foto { width: 200px; height: 200px; border-radius: 50%; padding: 5px;
     background: conic-gradient(var(--a), var(--c), var(--g), var(--t), var(--a)); }
   .pf .foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 38% 42%; display: block; border: 4px solid var(--fundo); }
-  .pf .kicker { font-family: var(--mono); font-size: 12px; color: var(--a); letter-spacing: .15em; margin: 0 0 6px; }
-  .pf .kicker span { color: var(--suave); }
   .pf h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1; margin: 0 0 6px; letter-spacing: -.02em; }
-  .pf .titulo { font-family: var(--mono); color: var(--c); margin: 0 0 14px; font-size: .95rem; }
+  .pf .titulo { font-family: var(--mono); color: var(--g); margin: 0 0 10px; font-size: .95rem; }
   .pf .frase { font-size: 1.3rem; font-weight: 500; margin: 0 0 12px; }
   .pf .apresentacao { color: var(--suave); margin: 0 0 20px; max-width: 62ch; }
   .pf .contato { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -231,10 +251,6 @@ const bases = ['a', 'c', 'g', 't'];
   .pf .botao.principal { background: var(--a); color: #062016; border-color: var(--a); font-weight: 600; }
   .pf .botao.principal:hover { color: #062016; filter: brightness(1.1); }
 
-  .pf .seletor { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 8px; background: color-mix(in srgb, var(--fundo) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borda); }
-  .pf .seletor span { font-family: var(--mono); font-size: .8rem; color: var(--suave); margin-right: 4px; }
-  .pf .seletor button { font: 500 .9rem var(--sans); color: var(--texto); background: var(--fundo-2); border: 1px solid var(--borda); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
-  .pf .seletor button[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: #071528; }
 
   .pf section { margin-top: 44px; }
   .pf h2 { display: flex; align-items: center; gap: 12px; font-size: 1.35rem; margin: 0 0 18px; }
@@ -276,12 +292,76 @@ const bases = ['a', 'c', 'g', 't'];
   .pf .chips li { font-size: .85rem; border: 1px solid var(--borda); border-radius: 6px; padding: 3px 9px; background: var(--fundo-2); }
 
   .pf footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--borda); color: var(--suave); font-size: .9rem; }
-  .pf footer .kicker { color: var(--t); }
+
+  /* ===== Visual A: barra de abas (arquivos), linhas de comando ===== */
+  .pf .barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch; gap: 8px; margin: 0 -20px; padding: 0 20px; background: color-mix(in srgb, var(--fundo-2) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borda); }
+  .pf .abas { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .pf .abas::-webkit-scrollbar { display: none; }
+  .pf .abas button, .pf .aba-fixa { font: 500 .85rem var(--mono); color: var(--suave); background: none; border: 0; border-right: 1px solid var(--borda); border-top: 2px solid transparent; padding: 12px 16px; white-space: nowrap; cursor: pointer; }
+  .pf .abas button:hover { color: var(--texto); }
+  .pf .abas button[aria-pressed='true'], .pf .aba-fixa { color: var(--texto); background: var(--fundo); border-top-color: var(--a); cursor: default; }
+  .pf .abas .rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pf .ferramentas { display: flex; align-items: center; gap: 6px; flex: none; }
+  .pf .linguas { display: flex; gap: 2px; font-family: var(--mono); font-size: .8rem; }
+  .pf .linguas a { color: var(--suave); text-decoration: none; padding: 4px 7px; border-radius: 6px; border: 1px solid transparent; }
+  .pf .linguas a:hover { color: var(--a); border-color: var(--borda); }
+  .pf .linguas a[aria-current] { color: var(--texto); border-color: var(--borda); background: var(--fundo); }
+  .pf .modo { font: 600 .85rem var(--mono); color: var(--a); background: var(--fundo); border: 1px solid var(--borda); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  .pf .modo:hover, .pf .modo[aria-pressed='true'] { background: var(--a); color: var(--fundo); border-color: var(--a); }
+
+  .pf .comentario { font-family: var(--mono); font-size: .8rem; color: var(--suave); margin: 0 0 10px; letter-spacing: .05em; }
+  .pf .cinza { color: var(--suave); }
+  .pf .cmd { font-family: var(--mono); font-size: .9rem; color: var(--texto); margin: 0 0 2px; }
+  .pf .ps { color: var(--a); }
+  .pf .fim-prompt { margin-top: 18px; }
+  .pf .cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--a); animation: piscar 1.1s steps(1) infinite; }
+  @keyframes piscar { 50% { opacity: 0; } }
+  .pf .foto { position: relative; }
+  .pf .foto-barra { display: none; }
+
+  /* ===== Modo terminal (botão >_) ===== */
+  html[data-modo='terminal'] {
+    --fundo: #0d1117; --fundo-2: #161b22; --borda: #30363d; --texto: #e6edf3; --suave: #8b949e;
+    --a: #3fb950; --c: #79c0ff; --g: #e3b341; --t: #ff7b72;
+    --sans: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+  }
+  html[data-modo='terminal'] .pf .seq { display: none; }
+  html[data-modo='terminal'] .pf .foto { width: 220px; height: auto; padding: 0; border-radius: 8px; background: var(--fundo-2); border: 1px solid var(--borda); overflow: hidden; }
+  html[data-modo='terminal'] .pf .foto-barra { display: block; margin: 0; padding: 6px 10px; font: .75rem var(--mono); color: var(--suave); border-bottom: 1px solid var(--borda); }
+  html[data-modo='terminal'] .pf .foto-barra span { letter-spacing: .1em; margin-right: 6px; }
+  html[data-modo='terminal'] .pf .foto img { height: 220px; border-radius: 0; border: 0; }
+  html[data-modo='terminal'] .pf h1 { letter-spacing: 0; font-size: clamp(1.8rem, 4.5vw, 2.7rem); }
+  html[data-modo='terminal'] .pf .frase { font-size: 1.05rem; color: var(--texto); }
+  html[data-modo='terminal'] .pf .apresentacao,
+  html[data-modo='terminal'] .pf .linha ul li,
+  html[data-modo='terminal'] .pf .destaques span,
+  html[data-modo='terminal'] .pf .pubs li span:last-child,
+  html[data-modo='terminal'] .pf .det,
+  html[data-modo='terminal'] .pf .projeto p { font-family: 'IBM Plex Sans', 'Space Grotesk', 'Noto Sans SC', sans-serif; }
+  html[data-modo='terminal'] .pf .botao, html[data-modo='terminal'] .pf .botao.principal { background: none; border: 0; padding: 2px 0; margin-right: 10px; border-radius: 0; color: var(--c); font-weight: 400; }
+  html[data-modo='terminal'] .pf .botao::before { content: '['; color: var(--suave); }
+  html[data-modo='terminal'] .pf .botao::after { content: ']'; color: var(--suave); }
+  html[data-modo='terminal'] .pf .botao:hover { color: var(--a); filter: none; }
+  html[data-modo='terminal'] .pf .base { display: none; }
+  html[data-modo='terminal'] .pf h2 { font-size: 1.1rem; }
+  html[data-modo='terminal'] .pf h2::before { content: '##'; color: var(--a); }
+  html[data-modo='terminal'] .pf .card { border-radius: 6px; }
+  html[data-modo='terminal'] .pf .destaques .card { border-top: 1px solid var(--borda); border-left: 2px solid var(--a); }
+  html[data-modo='terminal'] .pf .linha { border-image: none; border-left-color: var(--borda); }
+  html[data-modo='terminal'] .pf .linha > li::before { border-radius: 2px; background: var(--a); }
+  html[data-modo='terminal'] .pf .linha ul li::before, html[data-modo='terminal'] .pf .simples li::before { content: '-'; }
+  html[data-modo='terminal'] .pf .chips li { border-radius: 4px; font-family: var(--mono); font-size: .8rem; }
+  html[data-modo='terminal'] .pf .ano { color: var(--g); }
 
   @media (max-width: 720px) {
     .pf { padding: 0 16px 40px; }
     .pf .hero { grid-template-columns: 1fr; gap: 20px; padding-top: 20px; }
     .pf .foto { width: 150px; height: 150px; }
+    .pf .barra { margin: 0 -16px; padding: 0 16px; flex-wrap: wrap; }
+    .pf .ferramentas { order: -1; width: 100%; justify-content: flex-end; padding-top: 8px; }
+    .pf .abas button, .pf .aba-fixa { padding: 10px 12px; }
+    html[data-modo='terminal'] .pf .foto { width: 160px; }
+    html[data-modo='terminal'] .pf .foto img { height: 160px; }
     .pf .duas { grid-template-columns: 1fr; }
     .pf .pubs li { grid-template-columns: 1fr; gap: 0; }
   }
