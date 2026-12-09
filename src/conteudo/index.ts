@@ -21,10 +21,10 @@ export const terminal: Record<Lingua, {
   sobre: string;
   modo: string;
 }> = {
-  pt: { arquivos: { geral: 'geral.md', dados: 'dados.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversidade.R' }, cargo: 'cargo.txt', sobre: 'sobre.txt', modo: 'Modo terminal' },
-  en: { arquivos: { geral: 'overview.md', dados: 'data.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversity.R' }, cargo: 'role.txt', sobre: 'about.txt', modo: 'Terminal mode' },
-  es: { arquivos: { geral: 'general.md', dados: 'datos.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversidad.R' }, cargo: 'cargo.txt', sobre: 'sobre.txt', modo: 'Modo terminal' },
-  zh: { arquivos: { geral: 'overview.md', dados: 'data.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversity.R' }, cargo: 'role.txt', sobre: 'about.txt', modo: '终端模式' },
+  pt: { arquivos: { geral: 'portfolio.md', dados: 'dados.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversidade.R' }, cargo: 'cargo.txt', sobre: 'sobre.txt', modo: 'Modo terminal' },
+  en: { arquivos: { geral: 'portfolio.md', dados: 'data.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversity.R' }, cargo: 'role.txt', sobre: 'about.txt', modo: 'Terminal mode' },
+  es: { arquivos: { geral: 'portafolio.md', dados: 'datos.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversidad.R' }, cargo: 'cargo.txt', sobre: 'sobre.txt', modo: 'Modo terminal' },
+  zh: { arquivos: { geral: 'portfolio.md', dados: 'data.py', bioinfo: 'bioinfo.sh', biodiv: 'biodiversity.R' }, cargo: 'role.txt', sobre: 'about.txt', modo: '终端模式' },
 };
 
 export function caminho(lingua: Lingua, versao: pt.Versao): string {
