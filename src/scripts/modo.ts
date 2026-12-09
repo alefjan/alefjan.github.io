@@ -80,6 +80,30 @@ function animar(passo: (t: number) => boolean): Promise<void> {
 const esperar = (ms: number) => animar((t) => t < ms);
 
 const base = () => 'ACGT'[Math.floor(Math.random() * 4)];
+// Imagens das animações (public/animacoes/*.webp, fundo transparente). Carregadas só
+// quando o efeito roda; se demorar mais que o limite ou falhar, o efeito usa o desenho
+// em código no lugar.
+const imagens: Record<string, Promise<HTMLImageElement | null>> = {};
+function imagem(nome: string, limite = 1500): Promise<HTMLImageElement | null> {
+  imagens[nome] ??= new Promise((ok) => {
+    const i = new Image();
+    i.decoding = 'async';
+    i.onload = () => ok(i);
+    i.onerror = () => ok(null);
+    i.src = `/animacoes/${nome}.webp`;
+  });
+  return Promise.race([imagens[nome], new Promise<null>((ok) => setTimeout(() => ok(null), limite))]);
+}
+// Desenha a figura com a base (pés ou cintura) em `base`, centrada em cx, com altura H.
+function figura(g: Ctx, img: HTMLImageElement, cx: number, base: number, H: number, giro = 0) {
+  const W = (H * img.width) / img.height;
+  g.save();
+  g.translate(cx, base);
+  g.rotate(giro);
+  g.drawImage(img, -W / 2, -H, W, H);
+  g.restore();
+}
+
 const suave = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const limitar = (x: number) => Math.max(0, Math.min(1, x));
 function embaralhada(n: number) {
@@ -1011,9 +1035,14 @@ function geneticista(g: Ctx, cx: number, base: number, H: number) {
   g.restore();
 }
 
+// Personagem: as artes do usuário (09/12/2026). Voltando do terminal para o site normal,
+// o de jaleco com o tubo de ensaio; indo para o terminal, o de jaleco com o notebook.
+// Sem a imagem, cai no desenho em código (geneticista).
 async function gta() {
+  const foto = await imagem(raiz.dataset.modo === 'terminal' ? 'gta-tubo' : 'gta-notebook');
   const { c, g, w, h } = criarTela();
   const vw = document.documentElement.clientWidth || w;
+  const pessoa = (cx: number, base: number, H: number) => (foto ? figura(g, foto, cx, base, Math.min(H, (vw * 0.95 * foto.height) / foto.width)) : geneticista(g, cx, base, H));
   const inc = h * 0.35, n = 5;
   const bw = (w + inc) / n + 2;
   const degrade = g.createLinearGradient(0, 0, 0, h);
@@ -1032,7 +1061,7 @@ async function gta() {
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.08) / 0.5))) * (w + inc * 2));
     const q = suave(limitar((p - 0.45) / 0.55));
-    if (q > 0) geneticista(g, vw / 2, h + (1 - q) * H * 0.6, H);
+    if (q > 0) pessoa(vw / 2, h + (1 - q) * H * 0.6, H);
     return p < 1;
   });
   trocar();
@@ -1042,7 +1071,7 @@ async function gta() {
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) painel(i, -suave(limitar((p - 0.15 - (n - 1 - i) * 0.08) / 0.5)) * (w + inc * 2));
     const q = suave(limitar(p / 0.45));
-    if (q < 1) geneticista(g, vw / 2 - q * vw * 0.9, h, H);
+    if (q < 1) pessoa(vw / 2 - q * vw * 0.9, h, H);
     return p < 1;
   });
   c.remove();
@@ -1197,7 +1226,30 @@ function robo(g: Ctx, x: number, chao: number, H: number, t: number, aceno: numb
   g.restore();
 }
 
+// Androide: a arte do usuário (09/12/2026), de mão no queixo, pensando na pergunta.
+// Respira de leve, o visor pulsa e acende em verde quando a resposta é aceita.
+// Sem a imagem, cai no desenho em código (robo).
+function androide(g: Ctx, img: HTMLImageElement, cx: number, base: number, H: number, t: number, aceno: number, aceita: boolean) {
+  const W = (H * img.width) / img.height;
+  g.save();
+  g.translate(cx, base);
+  g.rotate(aceno * 0.025);
+  g.scale(1, 1 + Math.sin(t / 650) * 0.006);
+  g.drawImage(img, -W / 2, -H, W, H);
+  // visor (posição medida na imagem: 60% da largura, 8,3% da altura)
+  const ox = -W / 2 + W * 0.6, oy = -H + H * 0.083, r = H * 0.05;
+  const cor = aceita ? '143,227,168' : '159,227,255';
+  const brilho = (aceita ? 0.75 : 0.35) + 0.2 * Math.sin(t / 300);
+  const luz = g.createRadialGradient(ox, oy, 0, ox, oy, r);
+  luz.addColorStop(0, `rgba(${cor},${brilho})`); luz.addColorStop(1, `rgba(${cor},0)`);
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = luz; g.beginPath(); g.arc(ox, oy, r, 0, Math.PI * 2); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  g.restore();
+}
+
 async function talos() {
+  const foto = await imagem('talos-robo');
   const { c, g, w, h } = criarTela();
   const T = textosTalos();
   const vw = document.documentElement.clientWidth || w;
@@ -1239,7 +1291,8 @@ async function talos() {
     const escolhida = mostrar > ate4 + 4;
     janela(mostrar, escolhida);
     const aceno = escolhida ? Math.max(0, Math.sin(Math.min(1, (mostrar - ate4) / 30) * Math.PI)) : 0;
-    robo(g, rx, rchao, RH, t, aceno, lado);
+    if (foto) androide(g, foto, lado ? jx - 24 - (RH * foto.width) / foto.height / 2 : vw / 2, rchao, RH, t, aceno, escolhida);
+    else robo(g, rx, rchao, RH, t, aceno, lado);
     g.globalAlpha = 1;
   };
   await animar((t) => {
