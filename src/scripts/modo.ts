@@ -952,62 +952,100 @@ async function portal() {
   c.remove();
 }
 
-// Troca de personagem (no clima de GTA): a "câmera" sobe, o site encolhe e embaça,
-// aparece a vista de cima, que aqui é um tecido de células com uma rota rosa; a câmera
-// desliza para o lado e desce de novo no site novo. Nada é cortado: o site real só
-// diminui e volta.
+// Painéis inclinados com pôr do sol neon (no clima de GTA VI) e, por cima, uma
+// personagem no estilo das artes do jogo: uma geneticista/bioinformata de óculos
+// escuros e jaleco, segurando um tubo de ensaio que brilha.
+function geneticista(g: Ctx, cx: number, base: number, H: number) {
+  const u = H;
+  g.save();
+  g.translate(cx, base);
+  g.scale(u, u);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  const CONTORNO = '#14070f', PELE = '#c98b5b', PELE2 = '#a86c40', JALECO = '#f7f5ef', JALECO2 = '#d6d3e0', CAMISA = '#19b3a3', CABELO = '#22140d';
+  const contorno = (w2 = 0.008) => { g.strokeStyle = CONTORNO; g.lineWidth = w2; g.stroke(); };
+  // braço de trás (abaixado)
+  g.beginPath(); g.moveTo(-0.2, -0.58); g.quadraticCurveTo(-0.27, -0.35, -0.25, -0.08); g.lineTo(-0.17, -0.08); g.quadraticCurveTo(-0.19, -0.35, -0.13, -0.55); g.closePath();
+  g.fillStyle = JALECO2; g.fill(); contorno();
+  // jaleco
+  g.beginPath(); g.moveTo(-0.21, -0.6); g.quadraticCurveTo(-0.12, -0.67, -0.055, -0.665); g.lineTo(0.055, -0.665); g.quadraticCurveTo(0.12, -0.67, 0.21, -0.6);
+  g.lineTo(0.25, 0); g.lineTo(-0.25, 0); g.closePath();
+  g.fillStyle = JALECO; g.fill(); contorno(0.01);
+  g.beginPath(); g.moveTo(0.09, -0.62); g.lineTo(0.21, -0.6); g.lineTo(0.25, 0); g.lineTo(0.12, 0); g.closePath(); g.fillStyle = JALECO2; g.fill();
+  // camisa em V e lapelas
+  g.beginPath(); g.moveTo(-0.055, -0.665); g.lineTo(0.055, -0.665); g.lineTo(0, -0.43); g.closePath(); g.fillStyle = CAMISA; g.fill(); contorno();
+  g.beginPath(); g.moveTo(-0.055, -0.665); g.lineTo(-0.1, -0.52); g.lineTo(0, -0.43); g.moveTo(0.055, -0.665); g.lineTo(0.1, -0.52); g.lineTo(0, -0.43); g.lineTo(0, 0); contorno(0.007);
+  // bolso com canetas e crachá
+  g.beginPath(); g.rect(-0.18, -0.47, 0.075, 0.07); g.fillStyle = JALECO; g.fill(); contorno(0.006);
+  [['#ff3d8b', -0.17], ['#2d7dff', -0.155], ['#ffd23f', -0.14]].forEach(([c, x]) => { g.strokeStyle = c as string; g.lineWidth = 0.007; g.beginPath(); g.moveTo(x as number, -0.47); g.lineTo(x as number, -0.505); g.stroke(); });
+  g.strokeStyle = '#ff3d8b'; g.lineWidth = 0.006; g.beginPath(); g.moveTo(-0.04, -0.66); g.lineTo(0.09, -0.42); g.moveTo(0.04, -0.66); g.lineTo(0.1, -0.42); g.stroke();
+  g.beginPath(); g.roundRect(0.065, -0.425, 0.065, 0.085, 0.008); g.fillStyle = '#ffffff'; g.fill(); contorno(0.005);
+  g.fillStyle = CAMISA; g.fillRect(0.07, -0.42, 0.055, 0.018);
+  g.strokeStyle = '#ff3d8b'; g.lineWidth = 0.005; // mini hélice no crachá
+  for (const f of [0, Math.PI]) { g.beginPath(); for (let k = 0; k <= 10; k++) { const yy = -0.395 + k * 0.0045; const xx = 0.0975 + Math.sin(k / 10 * Math.PI * 2 + f) * 0.015; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }
+  // pescoço e cabeça
+  g.beginPath(); g.rect(-0.035, -0.73, 0.07, 0.08); g.fillStyle = PELE2; g.fill(); contorno(0.006);
+  g.beginPath(); g.ellipse(0, -0.81, 0.082, 0.102, 0, 0, Math.PI * 2); g.fillStyle = PELE; g.fill(); contorno(0.009);
+  g.beginPath(); g.ellipse(0.035, -0.79, 0.04, 0.08, 0, -1.2, 1.4); g.fillStyle = 'rgba(120,60,30,.25)'; g.fill(); // sombra no rosto
+  g.beginPath(); g.ellipse(-0.083, -0.8, 0.014, 0.024, 0, 0, Math.PI * 2); g.fillStyle = PELE2; g.fill(); contorno(0.005); // orelha
+  // barba curta
+  g.beginPath(); g.moveTo(-0.075, -0.79); g.quadraticCurveTo(-0.07, -0.71, 0, -0.705); g.quadraticCurveTo(0.07, -0.71, 0.075, -0.79); g.quadraticCurveTo(0.04, -0.745, 0, -0.75); g.quadraticCurveTo(-0.04, -0.745, -0.075, -0.79); g.fillStyle = CABELO; g.fill();
+  g.strokeStyle = '#6b3a24'; g.lineWidth = 0.006; g.beginPath(); g.moveTo(-0.022, -0.755); g.quadraticCurveTo(0, -0.745, 0.025, -0.758); g.stroke(); // sorriso de canto
+  // cabelo
+  g.beginPath(); g.moveTo(-0.085, -0.83); g.quadraticCurveTo(-0.09, -0.93, -0.02, -0.935); g.quadraticCurveTo(0.06, -0.945, 0.088, -0.86); g.quadraticCurveTo(0.05, -0.9, 0.0, -0.885); g.quadraticCurveTo(-0.05, -0.89, -0.085, -0.83);
+  g.fillStyle = CABELO; g.fill(); contorno(0.007);
+  // óculos escuros com reflexo rosa
+  for (const sx of [-1, 1]) {
+    g.beginPath(); g.roundRect(sx > 0 ? 0.008 : -0.074, -0.84, 0.066, 0.036, 0.012);
+    const gl = g.createLinearGradient(0, -0.84, 0, -0.804); gl.addColorStop(0, '#2a1036'); gl.addColorStop(1, '#ff5fa2');
+    g.fillStyle = gl; g.fill(); contorno(0.006);
+  }
+  g.strokeStyle = CONTORNO; g.lineWidth = 0.007; g.beginPath(); g.moveTo(-0.008, -0.828); g.lineTo(0.008, -0.828); g.stroke();
+  // braço da frente erguido com o tubo de ensaio
+  g.beginPath(); g.moveTo(0.19, -0.6); g.quadraticCurveTo(0.33, -0.5, 0.32, -0.62); g.lineTo(0.29, -0.7); g.lineTo(0.24, -0.68); g.quadraticCurveTo(0.27, -0.6, 0.15, -0.6); g.closePath();
+  g.fillStyle = JALECO; g.fill(); contorno(0.009);
+  g.beginPath(); g.roundRect(0.268, -0.92, 0.034, 0.2, 0.017); g.fillStyle = 'rgba(220,245,255,.55)'; g.fill(); contorno(0.006);
+  g.shadowColor = '#39ff88'; g.shadowBlur = 20;
+  g.beginPath(); g.roundRect(0.272, -0.83, 0.026, 0.105, 0.013); g.fillStyle = '#39ff88'; g.fill();
+  g.shadowBlur = 0;
+  g.beginPath(); g.ellipse(0.285, -0.715, 0.035, 0.03, 0, 0, Math.PI * 2); g.fillStyle = PELE; g.fill(); contorno(0.007); // mão
+  g.restore();
+}
+
 async function gta() {
   const { c, g, w, h } = criarTela();
-  const pf = document.querySelector<HTMLElement>('.pf');
-  const origem = `50% ${scrollY + innerHeight / 2}px`;
-  const tam = 70;
-  const celulas: { x: number; y: number; r: number; cor: string }[] = [];
-  for (let y = -tam; y < h + tam; y += tam * 0.86) for (let x = -tam; x < w * 2 + tam; x += tam) {
-    celulas.push({ x: x + (Math.random() - 0.5) * 18 + (Math.round(y / tam) % 2 ? tam / 2 : 0), y: y + (Math.random() - 0.5) * 18, r: tam * (0.38 + Math.random() * 0.1), cor: Math.random() < 0.12 ? '#7a3b6b' : '#2f5d48' });
-  }
-  const nuvens = Array.from({ length: 9 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 80 + Math.random() * 140 }));
-  const mapa = (dx: number, alfa: number, subida: number) => {
-    g.globalAlpha = alfa;
-    g.fillStyle = '#1b2a22'; g.fillRect(0, 0, w, h);
-    celulas.forEach((q) => {
-      const x = q.x - dx;
-      if (x < -tam || x > w + tam) return;
-      g.fillStyle = q.cor; g.beginPath(); g.arc(x, q.y, q.r, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(x + q.r * 0.15, q.y - q.r * 0.1, q.r * 0.32, 0, Math.PI * 2); g.fill();
-    });
-    g.strokeStyle = '#ff4fa3'; g.lineWidth = 5; g.lineJoin = 'round'; // rota
-    g.beginPath(); g.moveTo(w * 0.15 - dx * 0.5, h * 0.75); g.lineTo(w * 0.45 - dx * 0.5, h * 0.55); g.lineTo(w * 0.9 - dx * 0.5, h * 0.35); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.55)'; // nuvens passando (a câmera sobe ou desce)
-    nuvens.forEach((n) => { const y = ((n.y + subida * h * 1.5) % (h + 400)) - 200; g.beginPath(); g.ellipse(n.x, y, n.r, n.r * 0.45, 0, 0, Math.PI * 2); g.fill(); });
-    g.globalAlpha = 1;
+  const vw = document.documentElement.clientWidth || w;
+  const inc = h * 0.35, n = 5;
+  const bw = (w + inc) / n + 2;
+  const degrade = g.createLinearGradient(0, 0, 0, h);
+  degrade.addColorStop(0, '#2b0f4c'); degrade.addColorStop(0.45, '#ff3d8b'); degrade.addColorStop(0.75, '#ff8a3d'); degrade.addColorStop(1, '#ffd166');
+  const tons = ['#00000000', '#00000022', '#00000044', '#00000011', '#00000033'];
+  const painel = (i: number, dx: number) => {
+    const x0 = -inc + i * (bw - 2) + dx;
+    g.beginPath();
+    g.moveTo(x0 + inc, 0); g.lineTo(x0 + inc + bw, 0); g.lineTo(x0 + bw, h); g.lineTo(x0, h); g.closePath();
+    g.fillStyle = degrade; g.fill();
+    g.fillStyle = tons[i]; g.fill();
   };
-  if (pf) { pf.style.transformOrigin = origem; pf.style.transition = 'none'; }
-  try {
-    await animar((t) => { // sobe
-      const p = Math.min(t / 800, 1), e = suave(p);
-      if (pf) { pf.style.transform = `scale(${1 - 0.65 * e})`; pf.style.filter = `blur(${3 * e}px)`; }
-      g.clearRect(0, 0, w, h);
-      mapa(0, limitar((p - 0.25) / 0.6), p);
-      return p < 1;
-    });
-    trocar();
-    await animar((t) => { // desliza para o lado, como quem procura o outro personagem
-      const p = Math.min(t / 700, 1);
-      g.clearRect(0, 0, w, h);
-      mapa(suave(p) * w * 0.8, 1, 1);
-      return p < 1;
-    });
-    await animar((t) => { // desce
-      const p = Math.min(t / 800, 1), e = suave(p);
-      if (pf) { pf.style.transform = `scale(${0.35 + 0.65 * e})`; pf.style.filter = `blur(${3 * (1 - e)}px)`; }
-      g.clearRect(0, 0, w, h);
-      mapa(w * 0.8, 1 - limitar(p / 0.7), 1 - p);
-      return p < 1;
-    });
-  } finally {
-    if (pf) { pf.style.transform = ''; pf.style.filter = ''; pf.style.transformOrigin = ''; pf.style.transition = ''; }
-    c.remove();
-  }
+  const H = Math.min(h * 0.85, vw * 1.5, 640);
+  await animar((t) => {
+    const p = Math.min(t / 1000, 1);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.08) / 0.5))) * (w + inc * 2));
+    const q = suave(limitar((p - 0.45) / 0.55));
+    if (q > 0) geneticista(g, vw / 2, h + (1 - q) * H * 0.6, H);
+    return p < 1;
+  });
+  trocar();
+  await esperar(500);
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) painel(i, -suave(limitar((p - 0.15 - (n - 1 - i) * 0.08) / 0.5)) * (w + inc * 2));
+    const q = suave(limitar(p / 0.45));
+    if (q < 1) geneticista(g, vw / 2 - q * vw * 0.9, h, H);
+    return p < 1;
+  });
+  c.remove();
 }
 
 // Bola simplificada (no clima de Pokémon), sem piscar: uma bola só cresce girando do
@@ -1059,45 +1097,103 @@ const textosTalos = () => TALOS[(raiz.lang || 'pt').slice(0, 2)] ?? TALOS.pt;
 
 // 1. Terminal do bibliotecário: uma pergunta sobre o que é ser uma pessoa, a terceira
 // opção é escolhida sozinha e o terminal inicia "nova iteração". Do lado de fora da
-// janela, um androide (desenho próprio, no estilo dos robôs do jogo: casca branca,
-// rosto escuro, juntas pretas) digita e acena com a cabeça quando a resposta sai.
+// janela, um androide no estilo dos robôs do jogo (cascas brancas sobre um esqueleto
+// preto, pescoço de cabos, cabeça em casca com o rosto escuro) digita e acena com a
+// cabeça quando a resposta sai.
 function robo(g: Ctx, x: number, chao: number, H: number, t: number, aceno: number, olhaDireita: boolean) {
   const u = H;
   g.save();
   g.translate(x, chao);
-  if (!olhaDireita) g.scale(-1, 1);
-  const BRANCO = '#e9ecef', SOMBRA = '#bfc5cc', JUNTA = '#1b1e24', OLHO = '#9fe3ff';
-  const membro = (pts: number[][], larg: number) => {
-    g.strokeStyle = BRANCO; g.lineWidth = larg * u; g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a * u, b * u) : g.moveTo(a * u, b * u))); g.stroke();
-    g.fillStyle = JUNTA; pts.slice(0, -1).forEach(([a, b]) => { g.beginPath(); g.arc(a * u, b * u, larg * u * 0.42, 0, Math.PI * 2); g.fill(); });
+  g.scale(olhaDireita ? u : -u, u);
+  const CASCA = '#eeece6', SOMBRA = '#c8c4ba', PRETO = '#15171b', ESCURO = '#2b2f36', OLHO = '#c4ecff';
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // peça em cápsula: contorno preto + casca branca + reflexo
+  const capsula = (a: number[], b: number[], larg: number, cor = CASCA) => {
+    g.strokeStyle = PRETO; g.lineWidth = larg + 0.012;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.strokeStyle = cor; g.lineWidth = larg;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = larg * 0.22;
+    g.beginPath(); g.moveTo(a[0] - larg * 0.18, a[1]); g.lineTo(b[0] - larg * 0.18, b[1]); g.stroke();
   };
-  // perna de trás e braço de trás (mais escuros)
-  g.globalAlpha = 0.85;
-  membro([[-0.04, -0.42], [-0.05, -0.2], [-0.06, 0]], 0.065);
-  membro([[-0.1, -0.7], [-0.13, -0.55], [-0.11, -0.42]], 0.05);
-  g.globalAlpha = 1;
-  // bacia, tronco e pescoço
-  g.fillStyle = JUNTA; g.beginPath(); g.roundRect(-0.08 * u, -0.47 * u, 0.16 * u, 0.07 * u, 0.02 * u); g.fill();
-  g.fillStyle = BRANCO; g.beginPath(); g.roundRect(-0.12 * u, -0.76 * u, 0.24 * u, 0.3 * u, 0.06 * u); g.fill();
-  g.fillStyle = SOMBRA; g.fillRect(-0.005 * u, -0.72 * u, 0.01 * u, 0.22 * u);
-  g.fillStyle = JUNTA; g.fillRect(-0.025 * u, -0.8 * u, 0.05 * u, 0.06 * u);
-  // perna da frente
-  membro([[0.04, -0.42], [0.05, -0.2], [0.04, 0]], 0.07);
-  // cabeça (acena: gira um pouco para baixo)
+  const junta = (p: number[], r: number) => {
+    g.fillStyle = PRETO; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = ESCURO; g.beginPath(); g.arc(p[0], p[1], r * 0.55, 0, Math.PI * 2); g.fill();
+  };
+  const perna = (quadril: number[], joelho: number[], tornozelo: number[], dim: boolean) => {
+    g.globalAlpha = dim ? 0.8 : 1;
+    g.strokeStyle = PRETO; g.lineWidth = 0.03; // esqueleto por dentro
+    g.beginPath(); g.moveTo(quadril[0], quadril[1]); g.lineTo(joelho[0], joelho[1]); g.lineTo(tornozelo[0], tornozelo[1]); g.stroke();
+    capsula([quadril[0], quadril[1] + 0.03], [joelho[0], joelho[1] - 0.035], 0.072, dim ? SOMBRA : CASCA);
+    capsula([joelho[0], joelho[1] + 0.035], [tornozelo[0], tornozelo[1] - 0.025], 0.06, dim ? SOMBRA : CASCA);
+    junta(joelho, 0.028); junta(tornozelo, 0.02);
+    g.fillStyle = PRETO; g.beginPath(); g.roundRect(tornozelo[0] - 0.035, -0.03, 0.095, 0.03, 0.012); g.fill();
+    g.fillStyle = dim ? SOMBRA : CASCA; g.beginPath(); g.roundRect(tornozelo[0] - 0.03, -0.026, 0.085, 0.02, 0.01); g.fill();
+    g.globalAlpha = 1;
+  };
+  const braco = (ombro: number[], cotovelo: number[], mao: number[], dim: boolean) => {
+    g.globalAlpha = dim ? 0.8 : 1;
+    g.strokeStyle = PRETO; g.lineWidth = 0.022;
+    g.beginPath(); g.moveTo(ombro[0], ombro[1]); g.lineTo(cotovelo[0], cotovelo[1]); g.lineTo(mao[0], mao[1]); g.stroke();
+    capsula([ombro[0], ombro[1] + 0.02], [cotovelo[0] - (cotovelo[0] - ombro[0]) * 0.25, cotovelo[1] - (cotovelo[1] - ombro[1]) * 0.25], 0.052, dim ? SOMBRA : CASCA);
+    capsula([cotovelo[0] + (mao[0] - cotovelo[0]) * 0.22, cotovelo[1] + (mao[1] - cotovelo[1]) * 0.22], [mao[0] - (mao[0] - cotovelo[0]) * 0.2, mao[1] - (mao[1] - cotovelo[1]) * 0.2], 0.046, dim ? SOMBRA : CASCA);
+    junta(cotovelo, 0.022);
+    g.fillStyle = PRETO; g.beginPath(); g.ellipse(mao[0], mao[1], 0.026, 0.02, 0, 0, Math.PI * 2); g.fill(); // mão
+    g.strokeStyle = PRETO; g.lineWidth = 0.008;
+    for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(mao[0] + 0.015, mao[1] + k * 0.008); g.lineTo(mao[0] + 0.04, mao[1] + k * 0.01 + 0.006); g.stroke(); }
+    g.globalAlpha = 1;
+  };
+  // atrás: braço e perna de trás
+  braco([-0.09, -0.765], [-0.12, -0.615], [-0.1, -0.49], true);
+  perna([-0.03, -0.47], [-0.045, -0.245], [-0.055, -0.04], true);
+  // bacia
+  g.fillStyle = PRETO; g.beginPath(); g.roundRect(-0.09, -0.53, 0.18, 0.085, 0.03); g.fill();
+  g.fillStyle = CASCA; g.beginPath(); g.roundRect(-0.08, -0.52, 0.16, 0.06, 0.03); g.fill();
+  // abdome: esqueleto preto em gomos
+  g.fillStyle = PRETO; g.beginPath(); g.roundRect(-0.058, -0.625, 0.116, 0.11, 0.02); g.fill();
+  g.strokeStyle = ESCURO; g.lineWidth = 0.01;
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-0.045, -0.605 + k * 0.025); g.lineTo(0.045, -0.605 + k * 0.025); g.stroke(); }
+  // peito: casca que afina na cintura
+  g.fillStyle = PRETO;
+  g.beginPath(); g.moveTo(-0.13, -0.79); g.quadraticCurveTo(0, -0.84, 0.13, -0.79); g.quadraticCurveTo(0.12, -0.66, 0.075, -0.61); g.lineTo(-0.075, -0.61); g.quadraticCurveTo(-0.12, -0.66, -0.13, -0.79); g.fill();
+  const grad = g.createLinearGradient(-0.12, 0, 0.12, 0);
+  grad.addColorStop(0, SOMBRA); grad.addColorStop(0.45, CASCA); grad.addColorStop(1, '#ffffff');
+  g.fillStyle = grad;
+  g.beginPath(); g.moveTo(-0.12, -0.785); g.quadraticCurveTo(0, -0.83, 0.12, -0.785); g.quadraticCurveTo(0.11, -0.665, 0.068, -0.62); g.lineTo(-0.068, -0.62); g.quadraticCurveTo(-0.11, -0.665, -0.12, -0.785); g.fill();
+  g.strokeStyle = SOMBRA; g.lineWidth = 0.006; g.beginPath(); g.moveTo(0, -0.81); g.lineTo(0, -0.63); g.stroke();
+  // pescoço de cabos
+  g.fillStyle = PRETO; g.fillRect(-0.025, -0.875, 0.05, 0.07);
+  g.strokeStyle = ESCURO; g.lineWidth = 0.008;
+  for (const dx of [-0.012, 0, 0.012]) { g.beginPath(); g.moveTo(dx, -0.875); g.lineTo(dx, -0.805); g.stroke(); }
+  // ombreiras
+  for (const sx of [-1, 1]) {
+    g.fillStyle = PRETO; g.beginPath(); g.arc(sx * 0.115, -0.775, 0.045, 0, Math.PI * 2); g.fill();
+    g.fillStyle = sx > 0 ? CASCA : SOMBRA; g.beginPath(); g.arc(sx * 0.115, -0.775, 0.038, 0, Math.PI * 2); g.fill();
+  }
+  // frente: perna e braço (digitando)
+  perna([0.03, -0.47], [0.045, -0.245], [0.04, -0.04], false);
+  const dedo = Math.sin(t / 90) * 0.006;
+  braco([0.1, -0.765], [0.165, -0.63], [0.27, -0.665 + dedo], false);
+  // cabeça: casca em forma de ovo com o rosto escuro e liso, dois pontos de luz
   g.save();
-  g.translate(0, -0.8 * u);
-  g.rotate(aceno * 0.25);
-  g.fillStyle = BRANCO; g.beginPath(); g.ellipse(0, -0.09 * u, 0.085 * u, 0.105 * u, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = JUNTA; g.beginPath(); g.ellipse(0.035 * u, -0.085 * u, 0.055 * u, 0.075 * u, 0, 0, Math.PI * 2); g.fill();
-  g.fillStyle = OLHO; g.shadowColor = OLHO; g.shadowBlur = 10;
-  g.globalAlpha = 0.75 + 0.25 * Math.sin(t / 300);
-  g.fillRect(0.03 * u, -0.1 * u, 0.045 * u, 0.008 * u);
+  g.translate(0, -0.875);
+  g.rotate(aceno * 0.22);
+  g.fillStyle = PRETO; g.beginPath(); g.ellipse(0.005, -0.07, 0.074, 0.09, -0.1, 0, Math.PI * 2); g.fill();
+  const gc = g.createLinearGradient(-0.07, 0, 0.07, 0);
+  gc.addColorStop(0, SOMBRA); gc.addColorStop(0.6, CASCA); gc.addColorStop(1, '#ffffff');
+  g.fillStyle = gc; g.beginPath(); g.ellipse(0.002, -0.07, 0.067, 0.083, -0.1, 0, Math.PI * 2); g.fill();
+  const gr = g.createLinearGradient(0, -0.13, 0, -0.01);
+  gr.addColorStop(0, '#3a3f48'); gr.addColorStop(1, '#0d0e11');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(0.04, -0.066, 0.038, 0.062, -0.1, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 0.005; g.beginPath(); g.ellipse(0.04, -0.066, 0.03, 0.054, -0.1, -2.2, -1.2); g.stroke();
+  g.fillStyle = SOMBRA; g.beginPath(); g.arc(-0.02, -0.065, 0.018, 0, Math.PI * 2); g.fill(); // orelha
+  g.strokeStyle = PRETO; g.lineWidth = 0.004; g.stroke();
+  g.fillStyle = OLHO; g.shadowColor = OLHO; g.shadowBlur = 8;
+  g.globalAlpha = 0.7 + 0.3 * Math.sin(t / 300);
+  g.beginPath(); g.arc(0.048, -0.078, 0.006, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0.068, -0.076, 0.005, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1; g.shadowBlur = 0;
   g.restore();
-  // braço da frente, digitando
-  const dedo = Math.sin(t / 90) * 0.008;
-  membro([[0.1, -0.7], [0.2, -0.56], [0.31, -0.6 + dedo]], 0.055);
   g.restore();
 }
 
