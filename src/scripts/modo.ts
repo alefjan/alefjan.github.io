@@ -1,5 +1,6 @@
 // Botão >_ : liga e desliga o modo terminal, com animação.
-// Efeito padrão: "circulo". Para testar outros: ?efeito=<nome> (lista em EFEITOS, no fim).
+// Sem parâmetro, sorteia (ver SORTEIO, no fim). Para testar um efeito: ?efeito=<nome>
+// (lista em EFEITOS; circulo e cortina também valem).
 //
 // Dois mecanismos, ambos sem deixar elementos "pela metade":
 // - circulo / cortina: View Transitions. O navegador anima imagens do site antes/depois
@@ -734,14 +735,404 @@ async function embaralhar() {
   }
 }
 
+// ---------- homenagens a filmes e jogos ----------
+// Só a ideia do efeito, com desenho próprio: sem logos, personagens, músicas ou frases.
+
+// Anel de letras em fogo (inspirado em O Senhor dos Anéis).
+async function anel() {
+  const { c, g, w, h } = criarTela();
+  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy) + 60, m = Math.min(w, h);
+  const FUNDO = '#0b0704';
+  const desenharAnel = (r: number, giro: number) => {
+    if (r < 4) return;
+    g.save();
+    g.strokeStyle = '#d4a017'; g.shadowColor = '#ff9800'; g.shadowBlur = 22; g.lineWidth = 4;
+    g.beginPath(); g.arc(cx, cy, r + 16, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, Math.max(1, r - 16), 0, Math.PI * 2); g.stroke();
+    g.shadowBlur = 0;
+    const n = Math.max(12, Math.floor((2 * Math.PI * r) / 15));
+    g.font = `italic 700 15px Georgia, serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const a = giro + (i / n) * Math.PI * 2;
+      g.save();
+      g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      g.rotate(a + Math.PI / 2);
+      g.fillStyle = i % 3 ? '#ff9a2e' : '#fff1c1';
+      g.fillText('ACGT'[i % 4], 0, 0);
+      g.restore();
+    }
+    g.restore();
+  };
+  await animar((t) => {
+    const p = Math.min(t / 800, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = suave(p); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    desenharAnel(suave(p) * m * 0.3, t / 700);
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    const r = m * 0.3 + suave(p) * (R - m * 0.3);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.arc(cx, cy, Math.max(0, r - 18), 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    desenharAnel(r, (t + 800) / 700);
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Rastros de fogo e salto no tempo (inspirado em De Volta para o Futuro).
+async function delorean() {
+  const { c, g, w, h } = criarTela();
+  const FUNDO = '#05060a';
+  const ys = [h * 0.74, h * 0.82];
+  const lingua = (raiz.lang || 'pt').slice(0, 2);
+  const rotulo = ({ en: 'DESTINATION', es: 'DESTINO', zh: '目的地' } as Record<string, string>)[lingua] ?? 'DESTINO';
+  const data = new Date().toLocaleDateString(raiz.lang || 'pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const fogo = (ate: number, alfa: number) => {
+    for (const y of ys) {
+      for (let x = 0; x < ate; x += 5) {
+        const alt = 4 + Math.random() * 14;
+        g.globalAlpha = alfa * (0.5 + Math.random() * 0.5);
+        g.fillStyle = Math.random() < 0.5 ? '#ff6a00' : '#ffc400';
+        g.fillRect(x, y - alt, 4, alt);
+      }
+    }
+    g.globalAlpha = 1;
+  };
+  const painel = (alfa: number) => {
+    g.globalAlpha = alfa;
+    g.font = `700 13px ${MONO}`;
+    const larg = Math.max(220, g.measureText(data).width * 1.6 + 40);
+    const x = w / 2 - larg / 2, y = h * 0.3;
+    g.fillStyle = '#16181d'; g.fillRect(x, y, larg, 84);
+    g.strokeStyle = '#555b66'; g.lineWidth = 2; g.strokeRect(x, y, larg, 84);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#c9ced8'; g.fillText(rotulo, w / 2, y + 18);
+    g.font = `700 26px ${MONO}`;
+    g.fillStyle = '#ff3b30'; g.shadowColor = '#ff3b30'; g.shadowBlur = 12;
+    g.fillText(data, w / 2, y + 52);
+    g.shadowBlur = 0; g.globalAlpha = 1;
+  };
+  const raio = () => {
+    g.strokeStyle = '#cfe8ff'; g.lineWidth = 2; g.shadowColor = '#6fb7ff'; g.shadowBlur = 16;
+    g.beginPath();
+    let x = Math.random() * w, y = 0;
+    g.moveTo(x, y);
+    while (y < h) { x += (Math.random() - 0.5) * 80; y += 20 + Math.random() * 40; g.lineTo(x, y); }
+    g.stroke(); g.shadowBlur = 0;
+  };
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    const frente = suave(p) * (w + 60);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = Math.min(1, p * 1.6); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    painel(Math.min(1, p * 2));
+    fogo(Math.min(frente, w), 1);
+    g.fillStyle = '#e8f4ff'; g.shadowColor = '#6fb7ff'; g.shadowBlur = 30;
+    for (const y of ys) { g.beginPath(); g.arc(frente, y - 6, 10, 0, Math.PI * 2); g.fill(); }
+    g.shadowBlur = 0;
+    return p < 1;
+  });
+  await animar((t) => { // clarão com raios
+    const p = Math.min(t / 260, 1);
+    g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3; i++) raio();
+    g.globalAlpha = p; g.fillStyle = '#f4faff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 700, 1);
+    g.clearRect(0, 0, w, h);
+    fogo(w, 1 - p);
+    g.globalAlpha = Math.pow(1 - p, 2); g.fillStyle = '#f4faff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Salto para o hiperespaço (inspirado em Star Wars): estrelas viram riscos.
+async function hiperespaco() {
+  const { c, g, w, h } = criarTela();
+  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy);
+  const estrelas = Array.from({ length: 380 }, () => ({ a: Math.random() * Math.PI * 2, d: (0.03 + Math.random() * 0.97) * R }));
+  const riscos = (estica: number, afasta: number, alfa: number) => {
+    g.lineCap = 'round';
+    estrelas.forEach((s, i) => {
+      const d1 = s.d * (1 + afasta);
+      const d2 = d1 * (1 + estica * 2.5) + estica * 30;
+      g.strokeStyle = i % 5 ? '#e8f0ff' : '#9cc8ff';
+      g.globalAlpha = alfa;
+      g.lineWidth = 1 + (s.d / R) * 1.5;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(s.a) * d1, cy + Math.sin(s.a) * d1);
+      g.lineTo(cx + Math.cos(s.a) * d2, cy + Math.sin(s.a) * d2);
+      g.stroke();
+    });
+    g.globalAlpha = 1;
+  };
+  await animar((t) => {
+    const p = Math.min(t / 1000, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = Math.min(1, p * 3); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    riscos(Math.pow(p, 2.2), 0, Math.min(1, p * 3));
+    if (p > 0.82) { g.globalAlpha = (p - 0.82) / 0.18; g.fillStyle = '#eaf3ff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 700, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = Math.pow(1 - p, 1.5); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    riscos(1 - p, p * 2, 1 - p);
+    g.globalAlpha = Math.max(0, 0.9 - p * 2); g.fillStyle = '#eaf3ff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Teletransporte (inspirado em Star Trek): o site se desfaz em brilhos e volta.
+async function teletransporte() {
+  const { c, g, w, h } = criarTela();
+  const N = Math.min(900, Math.floor((w * h) / 1500));
+  const brilhos = Array.from({ length: N }, () => ({ x: Math.random() * w, y: Math.random() * h, f: Math.random() * 6.28, v: 0.01 + Math.random() * 0.02, s: 0.8 + Math.random() * 1.8, ouro: Math.random() < 0.35 }));
+  const desenhar = (t: number, forca: number) => {
+    brilhos.forEach((b) => {
+      const a = forca * (0.5 + 0.5 * Math.sin(t * b.v + b.f));
+      if (a < 0.05) return;
+      g.globalAlpha = a;
+      g.fillStyle = b.ouro ? '#ffd98a' : '#bfe6ff';
+      g.fillRect(b.x - b.s / 2, b.y - b.s * 2, b.s, b.s * 4);
+      g.fillRect(b.x - b.s * 2, b.y - b.s / 2, b.s * 4, b.s);
+    });
+    g.globalAlpha = 1;
+  };
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = suave(p); g.fillStyle = '#02040a'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    desenhar(t, Math.sin((Math.PI * p) / 2));
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = 1 - suave(p); g.fillStyle = '#02040a'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    desenhar(t + 900, Math.cos((Math.PI * p) / 2));
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Portais (inspirado em Portal): um portal laranja engole o site e um azul, saindo
+// do botão, abre o site novo.
+async function portal() {
+  const { c, g, w, h } = criarTela();
+  const FUNDO = '#05070c', AZUL = '#3fa9ff', LARANJA = '#ff8a1f';
+  const r = botao!.getBoundingClientRect();
+  const bx = r.left + r.width / 2, by = r.top + r.height / 2;
+  const ox = bx > w / 2 ? w * 0.18 : w * 0.82, oy = h / 2;
+  const R = Math.hypot(w, h) * 1.05;
+  const aro = (x: number, y: number, rx: number, cor: string) => {
+    if (rx < 1) return;
+    g.save();
+    g.strokeStyle = cor; g.shadowColor = cor; g.shadowBlur = 28; g.lineWidth = 7;
+    g.beginPath(); g.ellipse(x, y, rx, rx * 1.6, 0, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 0.45; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(x, y, rx * 0.86, rx * 1.6 * 0.86, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  };
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    const rx = Math.pow(p, 1.8) * R;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = FUNDO;
+    g.beginPath(); g.ellipse(ox, oy, rx, rx * 1.6, 0, 0, Math.PI * 2); g.fill();
+    aro(ox, oy, rx, LARANJA);
+    aro(bx, by, Math.min(1, p * 3) * 18, AZUL);
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    const rx = 18 + Math.pow(p, 1.8) * R;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.ellipse(bx, by, rx, rx * 1.6, 0, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    aro(bx, by, rx, AZUL);
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Painéis inclinados com pôr do sol neon (no clima de GTA VI).
+async function neon() {
+  const { c, g, w, h } = criarTela();
+  const inc = h * 0.35, n = 5;
+  const bw = (w + inc) / n + 2;
+  const degrade = g.createLinearGradient(0, 0, 0, h);
+  degrade.addColorStop(0, '#2b0f4c'); degrade.addColorStop(0.45, '#ff3d8b'); degrade.addColorStop(0.75, '#ff8a3d'); degrade.addColorStop(1, '#ffd166');
+  const tons = ['#00000000', '#00000022', '#00000044', '#00000011', '#00000033'];
+  const painel = (i: number, dx: number) => {
+    const x0 = -inc + i * (bw - 2) + dx;
+    g.beginPath();
+    g.moveTo(x0 + inc, 0); g.lineTo(x0 + inc + bw, 0); g.lineTo(x0 + bw, h); g.lineTo(x0, h); g.closePath();
+    g.fillStyle = degrade; g.fill();
+    g.fillStyle = tons[i]; g.fill();
+  };
+  const nome = () => {
+    g.font = `italic 800 ${Math.min(64, w / 11)}px 'Space Grotesk', system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 6; g.strokeStyle = '#120420'; g.strokeText('portfolio.md', w / 2, h / 2);
+    g.fillStyle = '#fff4fb'; g.fillText('portfolio.md', w / 2, h / 2);
+  };
+  await animar((t) => {
+    const p = Math.min(t / 800, 1);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.1) / 0.6))) * (w + inc * 2));
+    if (p > 0.7) { g.globalAlpha = (p - 0.7) / 0.3; nome(); g.globalAlpha = 1; }
+    return p < 1;
+  });
+  trocar();
+  await esperar(250);
+  await animar((t) => {
+    const p = Math.min(t / 800, 1);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) painel(i, -suave(limitar((p - (n - 1 - i) * 0.1) / 0.6)) * (w + inc * 2));
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Peças de quatro quadrados encaixando até cobrir a tela (inspirado em The Talos Principle).
+async function talos() {
+  const { c, g, w, h } = criarTela();
+  const tam = Math.max(28, Math.min(44, Math.floor(Math.min(w, h) / 12)));
+  const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
+  const bases = [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]],
+    [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]]];
+  const formas: number[][][] = [];
+  const vistos = new Set<string>();
+  for (const b of bases) {
+    let f = b;
+    for (let r = 0; r < 4; r++) {
+      f = f.map(([x, y]) => [-y, x]);
+      const mx = Math.min(...f.map((q) => q[0])), my = Math.min(...f.map((q) => q[1]));
+      const norm = f.map(([x, y]) => [x - mx, y - my]).sort((a, b2) => a[1] - b2[1] || a[0] - b2[0]);
+      const k = JSON.stringify(norm);
+      if (!vistos.has(k)) { vistos.add(k); formas.push(norm); }
+    }
+  }
+  const livre = Array.from({ length: ny }, () => Array(nx).fill(true));
+  const cores = ['#5ee05e', '#ffd23f', '#ff4b4b', '#c9c9c9', '#5ec8ff'];
+  const pecas: { cels: number[][]; cor: string }[] = [];
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    if (!livre[y][x]) continue;
+    let cels: number[][] = [[x, y]];
+    for (const i of embaralhada(formas.length)) {
+      const f = formas[i];
+      const dx = x - f[0][0], dy = y - f[0][1];
+      const pos = f.map(([a, b]) => [a + dx, b + dy]);
+      if (pos.every(([a, b]) => a >= 0 && a < nx && b < ny && livre[b][a])) { cels = pos; break; }
+    }
+    cels.forEach(([a, b]) => { livre[b][a] = false; });
+    pecas.push({ cels, cor: cores[Math.floor(Math.random() * cores.length)] });
+  }
+  const ESCURO = '#0a0c10';
+  const desenhar = (pc: { cels: number[][]; cor: string }, alfa: number, dy: number) => {
+    pc.cels.forEach(([a, b]) => { g.fillStyle = ESCURO; g.fillRect(a * tam, b * tam + dy, tam, tam); });
+    g.globalAlpha = alfa;
+    pc.cels.forEach(([a, b]) => {
+      g.fillStyle = pc.cor; g.fillRect(a * tam + 3, b * tam + 3 + dy, tam - 6, tam - 6);
+      g.fillStyle = ESCURO; g.globalAlpha = alfa * 0.45; g.fillRect(a * tam + 9, b * tam + 9 + dy, tam - 18, tam - 18); g.globalAlpha = alfa;
+    });
+    g.globalAlpha = 1;
+  };
+  const ordem = embaralhada(pecas.length);
+  await animar((t) => {
+    const p = Math.min(t / 900, 1);
+    g.clearRect(0, 0, w, h);
+    ordem.forEach((k, j) => {
+      const q = limitar((p * 1.3 - (j / pecas.length) * 1.0) / 0.3);
+      if (q > 0) desenhar(pecas[k], q, -(1 - suave(q)) * 24);
+    });
+    return p < 1;
+  });
+  trocar();
+  const saida = embaralhada(pecas.length);
+  await animar((t) => {
+    const p = Math.min(t / 800, 1);
+    g.clearRect(0, 0, w, h);
+    saida.forEach((k, j) => {
+      const q = limitar((p * 1.3 - (j / pecas.length) * 1.0) / 0.3);
+      if (q < 1) desenhar(pecas[k], 1 - q, -suave(q) * 24);
+    });
+    return p < 1;
+  });
+  c.remove();
+}
+
+// Início de batalha (no clima dos jogos de Pokémon): a tela pisca e faixas
+// fecham alternando os lados.
+async function batalha() {
+  const { c, g, w, h } = criarTela();
+  const n = 14, alt = h / n;
+  await animar((t) => { // três piscadas
+    const p = Math.min(t / 420, 1);
+    g.clearRect(0, 0, w, h);
+    if (Math.floor(p * 6) % 2 === 0 && p < 1) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, w, h); }
+    return p < 1;
+  });
+  const faixas = (fechar: boolean) => animar((t) => {
+    const p = Math.min(t / 650, 1);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#0b0b0f';
+    for (let i = 0; i < n; i++) {
+      const q = suave(limitar((p - (i / n) * 0.3) / 0.7));
+      const larg = (fechar ? q : 1 - q) * w;
+      g.fillRect(i % 2 ? w - larg : 0, Math.floor(i * alt), larg, Math.ceil(alt) + 1);
+    }
+    return p < 1;
+  });
+  await faixas(true);
+  trocar();
+  await esperar(120);
+  await faixas(false);
+  c.remove();
+}
+
 const EFEITOS: Record<string, () => Promise<void>> = {
   matrix, dna, helice, helices, gel, cromatograma, mitose, pcr, pixels, alinhamento, boot, crt, glitch, embaralhar,
+  anel, delorean, hiperespaco, teletransporte, portal, neon, talos, batalha,
 };
+
+// Sem ?efeito= na URL, a animação é sorteada pelo sentido da troca. A hélice com
+// letras é a principal (metade das vezes); o resto divide a outra metade.
+const SORTEIO: Record<'paraTerminal' | 'paraNormal', [string, number][]> = {
+  paraTerminal: [['helice', 4], ['boot', 2], ['glitch', 2]], // tecnologia
+  paraNormal: [['helice', 4], ['gel', 4 / 3], ['alinhamento', 4 / 3], ['cromatograma', 4 / 3]], // biologia
+};
+function sortear() {
+  const lista = SORTEIO[raiz.dataset.modo === 'terminal' ? 'paraNormal' : 'paraTerminal'];
+  let r = Math.random() * lista.reduce((s, [, peso]) => s + peso, 0);
+  for (const [nome, peso] of lista) { r -= peso; if (r <= 0) return nome; }
+  return lista[0][0];
+}
 
 let animando = false;
 botao?.addEventListener('click', async () => {
   if (animando) return;
-  const efeito = new URLSearchParams(location.search).get('efeito') ?? 'circulo';
+  const efeito = new URLSearchParams(location.search).get('efeito') ?? sortear();
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   animando = true;
   try {
