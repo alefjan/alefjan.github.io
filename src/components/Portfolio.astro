@@ -1,0 +1,290 @@
+---
+// Página do portfólio. Dois modos:
+// - seletor = true (raiz): tudo vai no HTML e o seletor troca a versão no navegador.
+// - seletor = false (links travados /dados/, /bioinfo/, /biodiversidade/): só os itens
+//   daquela versão, já na ordem certa, sem seletor.
+import { Image } from 'astro:assets';
+import foto from '../assets/alef.jpg';
+import type { Versao, Publicos } from '../conteudo/pt';
+import { conteudos, linguas, caminho, type Lingua } from '../conteudo';
+
+interface Props { versao: Versao; lingua?: Lingua; seletor?: boolean }
+const { versao, lingua = 'pt', seletor = false } = Astro.props;
+const C = conteudos[lingua];
+
+const alvos = ['dados', 'bioinfo', 'biodiv'] as const;
+
+function preparar<T extends { publicos: Publicos }>(lista: T[]): T[] {
+  if (seletor || versao === 'geral') return lista;
+  const v = versao;
+  return lista.filter((i) => i.publicos[v] != null).sort((a, b) => a.publicos[v]! - b.publicos[v]!);
+}
+// Atributos usados pelo seletor para esconder e reordenar no navegador.
+function attrs(p: Publicos) {
+  if (!seletor) return {};
+  return {
+    'data-p': Object.keys(p).join(' '),
+    style: alvos.map((a) => `--o-${a}:${p[a] ?? 99}`).join(';'),
+  };
+}
+
+const destaques = preparar(C.destaques);
+const experiencias = preparar(C.experiencias);
+const projetos = preparar(C.projetos);
+const publicacoes = preparar(C.publicacoes);
+const competencias = preparar(C.competencias);
+const versoesTexto = seletor ? C.versoes.map((v) => v.id) : [versao];
+
+// Faixa decorativa de "sequência" (determinística, mesma em todo build).
+let s = 7;
+const seq = Array.from({ length: 160 }, () => {
+  s = (s * 1103515245 + 12345) % 2147483648;
+  return 'ACGT'[(s >>> 16) % 4];
+});
+const bases = ['a', 'c', 'g', 't'];
+---
+<main class="pf" data-v={versao}>
+  <nav class="linguas" aria-label={C.textos.idioma}>
+    {linguas.map((l) => (
+      <a href={caminho(l.id, versao)} hreflang={conteudos[l.id].lang} lang={conteudos[l.id].lang} aria-current={l.id === lingua ? 'page' : undefined} data-lingua={l.id}>{l.rotulo}</a>
+    ))}
+  </nav>
+  <div class="seq" aria-hidden="true">
+    {seq.map((b) => <span class={b.toLowerCase()}>{b}</span>)}
+  </div>
+
+  <header class="hero">
+    <div class="foto">
+      <Image src={foto} alt={`${C.textos.fotoDe}${C.textos.fotoDe.endsWith("：") ? "" : " "}${C.perfil.nome}`} widths={[240, 480]} sizes="240px" loading="eager" />
+    </div>
+    <div class="intro">
+      <p class="kicker">ATG <span>·</span> {C.textos.inicio}</p>
+      <h1>{C.perfil.nome}</h1>
+      {versoesTexto.map((v) => <p class="titulo" data-so={seletor ? v : undefined}>{C.perfil.titulo[v]}</p>)}
+      <p class="frase">{C.perfil.frase}</p>
+      {versoesTexto.map((v) => <p class="apresentacao" data-so={seletor ? v : undefined}>{C.perfil.apresentacao[v]}</p>)}
+      <nav class="contato" aria-label={C.textos.contato}>
+        <a class="botao principal" href={`mailto:${C.contato.email}`}>{C.contato.email}</a>
+        {C.contato.links.map((l) => <a class="botao" href={l.url} rel="me noopener" target="_blank">{l.rotulo}</a>)}
+      </nav>
+    </div>
+  </header>
+
+  {seletor && (
+    <div class="seletor" role="group" aria-label={C.textos.verComo}>
+      <span>{C.textos.verComo}</span>
+      {C.versoes.map((v) => (
+        <button type="button" data-set={v.id} aria-pressed={v.id === versao ? 'true' : 'false'}>{v.rotulo}</button>
+      ))}
+    </div>
+  )}
+
+  <section aria-labelledby="h-dest">
+    <h2 id="h-dest"><span class="base a">A</span>{C.textos.destaques}</h2>
+    <ul class="destaques lista">
+      {destaques.map((d, i) => (
+        <li {...attrs(d.publicos)} class={`card b-${bases[i % 4]}${d.valor.length > 10 ? " longo" : ""}`}>
+          <strong>{d.valor}</strong>
+          <span>{d.texto}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-exp">
+    <h2 id="h-exp"><span class="base c">C</span>{C.textos.experiencia}</h2>
+    <ol class="linha lista">
+      {experiencias.map((e, i) => (
+        <li {...attrs(e.publicos)} class={`b-${bases[i % 4]}`}>
+          <p class="periodo">{e.periodo}</p>
+          <h3>{e.org}</h3>
+          <p class="cargo">{e.cargo}</p>
+          <ul>{e.itens.map((t) => <li>{t}</li>)}</ul>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  {projetos.length > 0 && (
+    <section aria-labelledby="h-proj">
+      <h2 id="h-proj"><span class="base g">G</span>{C.textos.projetos}</h2>
+      <ul class="lista">
+        {projetos.map((p) => (
+          <li {...attrs(p.publicos)} class="card projeto">
+            <h3>{p.nome}</h3>
+            <p>{p.texto}</p>
+            <p class="links">{p.links.map((l) => <a href={l.url} target="_blank" rel="noopener">{l.rotulo} ↗</a>)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section aria-labelledby="h-pub">
+    <h2 id="h-pub"><span class="base t">T</span>{C.textos.publicacoes}</h2>
+    <ol class="pubs lista">
+      {publicacoes.map((p) => (
+        <li {...attrs(p.publicos)}><span class="ano">{p.ano}</span><span>{p.ref}</span></li>
+      ))}
+    </ol>
+  </section>
+
+  <div class="duas">
+    <section aria-labelledby="h-form">
+      <h2 id="h-form"><span class="base a">A</span>{C.textos.formacao}</h2>
+      {C.formacao.map((f) => (
+        <div class="form">
+          <p class="periodo">{f.periodo}</p>
+          <h3>{f.titulo}</h3>
+          <p class="cargo">{f.inst}</p>
+          <p class="det">{f.detalhe}</p>
+        </div>
+      ))}
+    </section>
+
+    <section aria-labelledby="h-comp">
+      <h2 id="h-comp"><span class="base c">C</span>{C.textos.competencias}</h2>
+      <div class="lista">
+        {competencias.map((g) => (
+          <div {...attrs(g.publicos)} class="grupo">
+            <h3>{g.grupo}</h3>
+            <ul class="chips">{g.itens.map((t) => <li>{t}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      <h3 class="sub">{C.textos.idiomas}</h3>
+      <ul class="chips">{C.idiomas.map((t) => <li>{t}</li>)}</ul>
+      <h3 class="sub">{C.textos.premios}</h3>
+      <ul class="simples">{C.premios.map((t) => <li>{t}</li>)}</ul>
+    </section>
+  </div>
+
+  <footer>
+    <p class="kicker">TAA <span>·</span> {C.textos.fim}</p>
+    <p><a href={`mailto:${C.contato.email}`}>{C.contato.email}</a> · {C.perfil.local}</p>
+  </footer>
+</main>
+
+{seletor && (
+  <script>
+    const main = document.querySelector<HTMLElement>('main.pf')!;
+    const botoes = document.querySelectorAll<HTMLButtonElement>('.seletor button');
+    const validas = ['geral', 'dados', 'bioinfo', 'biodiv'];
+    function escolher(v: string, gravar = true) {
+      if (!validas.includes(v)) v = 'geral';
+      main.dataset.v = v;
+      botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === v)));
+      document.querySelectorAll<HTMLAnchorElement>('.linguas a').forEach((a) => {
+        const u = new URL(a.href);
+        if (v === 'geral') u.searchParams.delete('v'); else u.searchParams.set('v', v);
+        a.href = u.toString();
+      });
+      if (gravar) {
+        const u = new URL(location.href);
+        if (v === 'geral') u.searchParams.delete('v'); else u.searchParams.set('v', v);
+        history.replaceState(null, '', u);
+      }
+    }
+    botoes.forEach((b) => b.addEventListener('click', () => escolher(b.dataset.set!)));
+    escolher(new URL(location.href).searchParams.get('v') ?? 'geral', false);
+  </script>
+)}
+
+<style is:global>
+  .pf { max-width: 980px; margin: 0 auto; padding: 0 20px 48px; position: relative; overflow-x: clip; }
+
+  /* Seletor: esconde e reordena no navegador */
+  .pf .lista { display: flex; flex-direction: column; }
+  .pf .destaques.lista { display: grid; }
+  .pf [data-so] { display: none; }
+  .pf[data-v='geral'] [data-so='geral'],
+  .pf[data-v='dados'] [data-so='dados'],
+  .pf[data-v='bioinfo'] [data-so='bioinfo'],
+  .pf[data-v='biodiv'] [data-so='biodiv'] { display: block; }
+  .pf[data-v='dados'] [data-p]:not([data-p~='dados']),
+  .pf[data-v='bioinfo'] [data-p]:not([data-p~='bioinfo']),
+  .pf[data-v='biodiv'] [data-p]:not([data-p~='biodiv']) { display: none; }
+  .pf[data-v='dados'] [data-p] { order: var(--o-dados); }
+  .pf[data-v='bioinfo'] [data-p] { order: var(--o-bioinfo); }
+  .pf[data-v='biodiv'] [data-p] { order: var(--o-biodiv); }
+
+  .pf .linguas { display: flex; justify-content: flex-end; gap: 4px; padding-top: 12px; font-family: var(--mono); font-size: .8rem; }
+  .pf .linguas a { color: var(--suave); text-decoration: none; padding: 4px 8px; border-radius: 6px; border: 1px solid transparent; }
+  .pf .linguas a:hover { color: var(--a); border-color: var(--borda); }
+  .pf .linguas a[aria-current] { color: var(--texto); border-color: var(--borda); background: var(--fundo-2); }
+  .pf .seq { font-family: var(--mono); font-size: 11px; letter-spacing: .35em; white-space: nowrap; overflow: hidden; opacity: .35; padding: 14px 0; user-select: none; }
+  .pf .seq .a { color: var(--a); } .pf .seq .c { color: var(--c); } .pf .seq .g { color: var(--g); } .pf .seq .t { color: var(--t); }
+
+  .pf .hero { display: grid; grid-template-columns: 200px 1fr; gap: 40px; align-items: center; padding: 40px 0 24px; }
+  .pf .foto { width: 200px; height: 200px; border-radius: 50%; padding: 5px;
+    background: conic-gradient(var(--a), var(--c), var(--g), var(--t), var(--a)); }
+  .pf .foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 38% 42%; display: block; border: 4px solid var(--fundo); }
+  .pf .kicker { font-family: var(--mono); font-size: 12px; color: var(--a); letter-spacing: .15em; margin: 0 0 6px; }
+  .pf .kicker span { color: var(--suave); }
+  .pf h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1; margin: 0 0 6px; letter-spacing: -.02em; }
+  .pf .titulo { font-family: var(--mono); color: var(--c); margin: 0 0 14px; font-size: .95rem; }
+  .pf .frase { font-size: 1.3rem; font-weight: 500; margin: 0 0 12px; }
+  .pf .apresentacao { color: var(--suave); margin: 0 0 20px; max-width: 62ch; }
+  .pf .contato { display: flex; flex-wrap: wrap; gap: 10px; }
+  .pf .botao { font-family: var(--mono); font-size: .85rem; text-decoration: none; color: var(--texto); border: 1px solid var(--borda); background: var(--fundo-2); padding: 8px 14px; border-radius: 999px; }
+  .pf .botao:hover { border-color: var(--a); color: var(--a); }
+  .pf .botao.principal { background: var(--a); color: #062016; border-color: var(--a); font-weight: 600; }
+  .pf .botao.principal:hover { color: #062016; filter: brightness(1.1); }
+
+  .pf .seletor { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 8px; background: color-mix(in srgb, var(--fundo) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borda); }
+  .pf .seletor span { font-family: var(--mono); font-size: .8rem; color: var(--suave); margin-right: 4px; }
+  .pf .seletor button { font: 500 .9rem var(--sans); color: var(--texto); background: var(--fundo-2); border: 1px solid var(--borda); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .pf .seletor button[aria-pressed='true'] { background: var(--c); border-color: var(--c); color: #071528; }
+
+  .pf section { margin-top: 44px; }
+  .pf h2 { display: flex; align-items: center; gap: 12px; font-size: 1.35rem; margin: 0 0 18px; }
+  .pf .base { font-family: var(--mono); font-size: .85rem; font-weight: 600; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: #0a0f1c; }
+  .pf .base.a { background: var(--a); } .pf .base.c { background: var(--c); } .pf .base.g { background: var(--g); } .pf .base.t { background: var(--t); }
+  .pf h3 { margin: 0; font-size: 1.05rem; }
+  .pf ul, .pf ol { list-style: none; margin: 0; padding: 0; }
+
+  .pf .card { background: var(--fundo-2); border: 1px solid var(--borda); border-radius: 14px; padding: 18px; }
+  .pf .destaques { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .pf .destaques strong { display: block; font-family: var(--mono); font-size: 1.35rem; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .pf .destaques span { color: var(--suave); font-size: .9rem; }
+  .pf .destaques .longo strong { font-size: 1.05rem; padding-top: .2rem; }
+  .pf .b-a strong { color: var(--a); } .pf .b-c strong { color: var(--c); } .pf .b-g strong { color: var(--g); } .pf .b-t strong { color: var(--t); }
+  .pf .destaques .card { border-top: 3px solid; }
+  .pf .destaques .b-a { border-top-color: var(--a); } .pf .destaques .b-c { border-top-color: var(--c); } .pf .destaques .b-g { border-top-color: var(--g); } .pf .destaques .b-t { border-top-color: var(--t); }
+
+  .pf .linha { border-left: 2px solid transparent; border-image: linear-gradient(var(--a), var(--c), var(--g), var(--t)) 1; padding-left: 26px; gap: 26px; }
+  .pf .linha > li { position: relative; }
+  .pf .linha > li::before { content: ''; position: absolute; left: -33px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 4px var(--fundo); }
+  .pf .linha > li.b-c::before { background: var(--c); } .pf .linha > li.b-g::before { background: var(--g); } .pf .linha > li.b-t::before { background: var(--t); }
+  .pf .periodo { font-family: var(--mono); font-size: .8rem; color: var(--suave); margin: 0 0 2px; }
+  .pf .cargo { color: var(--c); margin: 0 0 8px; font-size: .95rem; }
+  .pf .linha ul li, .pf .simples li { position: relative; padding-left: 16px; color: var(--suave); margin-bottom: 4px; }
+  .pf .linha ul li::before, .pf .simples li::before { content: '›'; position: absolute; left: 0; color: var(--a); }
+
+  .pf .projeto p { color: var(--suave); margin: 6px 0 0; }
+  .pf .projeto .links { display: flex; gap: 16px; font-family: var(--mono); font-size: .9rem; }
+
+  .pf .pubs { gap: 12px; }
+  .pf .pubs li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; color: var(--suave); font-size: .93rem; }
+  .pf .ano { font-family: var(--mono); color: var(--t); }
+
+  .pf .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+  .pf .form { margin-bottom: 18px; }
+  .pf .det { color: var(--suave); font-size: .92rem; margin: 0; }
+  .pf .grupo { margin-bottom: 14px; }
+  .pf .grupo h3, .pf .sub { font-family: var(--mono); font-size: .8rem; color: var(--suave); font-weight: 400; margin: 0 0 8px; letter-spacing: .05em; text-transform: uppercase; }
+  .pf .sub { margin-top: 18px; }
+  .pf .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pf .chips li { font-size: .85rem; border: 1px solid var(--borda); border-radius: 6px; padding: 3px 9px; background: var(--fundo-2); }
+
+  .pf footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--borda); color: var(--suave); font-size: .9rem; }
+  .pf footer .kicker { color: var(--t); }
+
+  @media (max-width: 720px) {
+    .pf { padding: 0 16px 40px; }
+    .pf .hero { grid-template-columns: 1fr; gap: 20px; padding-top: 20px; }
+    .pf .foto { width: 150px; height: 150px; }
+    .pf .duas { grid-template-columns: 1fr; }
+    .pf .pubs li { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>

@@ -1,0 +1,12 @@
+---
+// Página geral em pt: link do LinkedIn e da assinatura, com o seletor "Ver como".
+import Base from '../layouts/Base.astro';
+import Portfolio from '../components/Portfolio.astro';
+import Alternos from '../components/Alternos.astro';
+import { conteudos } from '../conteudo';
+const C = conteudos.pt;
+---
+<Base titulo={`${C.perfil.nome} — ${C.perfil.titulo.geral}`} descricao={C.perfil.apresentacao.geral} lang={C.lang}>
+  <Alternos slot="head" versao="geral" />
+  <Portfolio versao="geral" lingua="pt" seletor />
+</Base>

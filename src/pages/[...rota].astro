@@ -1,0 +1,25 @@
+---
+// Todas as páginas fora da raiz pt, numa rota só (evita conflito entre rotas dinâmicas):
+// - links travados em pt: /dados/, /bioinfo/, /biodiversidade/
+// - página geral (com seletor) em en, es e zh: /en/, /es/, /zh/
+// - links travados em en, es e zh: /en/data/, /es/datos/, /zh/bioinfo/...
+import Base from '../layouts/Base.astro';
+import Portfolio from '../components/Portfolio.astro';
+import Alternos from '../components/Alternos.astro';
+import { conteudos, linguas, type Lingua } from '../conteudo';
+import type { Versao } from '../conteudo/pt';
+
+export function getStaticPaths() {
+  return linguas.flatMap(({ id: lingua }) =>
+    conteudos[lingua].versoes
+      .filter((v) => !(lingua === 'pt' && v.id === 'geral'))
+      .map((v) => ({ params: { rota: v.caminho.replace(/^\/|\/$/g, '') }, props: { lingua, id: v.id } })),
+  );
+}
+const { lingua, id } = Astro.props as { lingua: Lingua; id: Versao };
+const C = conteudos[lingua];
+---
+<Base titulo={`${C.perfil.nome} — ${C.perfil.titulo[id]}`} descricao={C.perfil.apresentacao[id]} lang={C.lang}>
+  <Alternos slot="head" versao={id} />
+  <Portfolio versao={id} lingua={lingua} seletor={id === 'geral'} />
+</Base>

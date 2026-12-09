@@ -1,0 +1,8 @@
+---
+// <link rel="alternate" hreflang> para o Google ligar as traduções da mesma versão.
+import { conteudos, linguas, caminho } from '../conteudo';
+import type { Versao } from '../conteudo/pt';
+const { versao } = Astro.props as { versao: Versao };
+---
+{linguas.map((l) => <link rel="alternate" hreflang={conteudos[l.id].lang} href={new URL(caminho(l.id, versao), Astro.site)} />)}
+<link rel="alternate" hreflang="x-default" href={new URL(caminho('pt', versao), Astro.site)} />
