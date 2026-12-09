@@ -738,63 +738,132 @@ async function embaralhar() {
 // ---------- homenagens a filmes e jogos ----------
 // Só a ideia do efeito, com desenho próprio: sem logos, personagens, músicas ou frases.
 
-// Anel de letras em fogo (inspirado em O Senhor dos Anéis).
+// Pergaminho que queima (inspirado em O Senhor dos Anéis): um pergaminho escrito à
+// mão desenrola sobre o site e depois queima a partir de alguns pontos, com borda em
+// brasa, revelando o site novo.
 async function anel() {
   const { c, g, w, h } = criarTela();
-  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy) + 60, m = Math.min(w, h);
-  const FUNDO = '#0b0704';
-  const desenharAnel = (r: number, giro: number) => {
-    if (r < 4) return;
-    g.save();
-    g.strokeStyle = '#d4a017'; g.shadowColor = '#ff9800'; g.shadowBlur = 22; g.lineWidth = 4;
-    g.beginPath(); g.arc(cx, cy, r + 16, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(cx, cy, Math.max(1, r - 16), 0, Math.PI * 2); g.stroke();
-    g.shadowBlur = 0;
-    const n = Math.max(12, Math.floor((2 * Math.PI * r) / 15));
-    g.font = `italic 700 15px Georgia, serif`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (let i = 0; i < n; i++) {
-      const a = giro + (i / n) * Math.PI * 2;
-      g.save();
-      g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      g.rotate(a + Math.PI / 2);
-      g.fillStyle = i % 3 ? '#ff9a2e' : '#fff1c1';
-      g.fillText('ACGT'[i % 4], 0, 0);
-      g.restore();
+  const PAPEL = '#e8d5a9', TINTA = '#4a3520';
+  const lh = 34;
+  const linhas = Array.from({ length: Math.ceil(h / lh) }, () =>
+    Array.from({ length: 14 }, () => Array.from({ length: 3 + Math.floor(Math.random() * 4) }, base).join('')).join(' '));
+  const vinheta = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.hypot(w, h) / 2);
+  vinheta.addColorStop(0, 'rgba(120,80,30,0)');
+  vinheta.addColorStop(1, 'rgba(110,70,25,.5)');
+  const pergaminho = (ate: number) => {
+    g.fillStyle = PAPEL; g.fillRect(0, 0, w, ate);
+    g.fillStyle = vinheta; g.fillRect(0, 0, w, ate);
+    g.font = `italic 600 20px Georgia, 'Times New Roman', serif`;
+    g.fillStyle = TINTA; g.textAlign = 'left'; g.textBaseline = 'middle';
+    linhas.forEach((l, i) => { const y = 36 + i * lh; if (y < ate - 12) g.fillText(l, 24, y); });
+    if (ate < h) { // rolo
+      g.fillStyle = '#b8985e'; g.fillRect(0, ate - 16, w, 16);
+      g.fillStyle = '#8a6a36'; g.fillRect(0, ate - 4, w, 4);
     }
-    g.restore();
   };
   await animar((t) => {
-    const p = Math.min(t / 800, 1);
+    const p = Math.min(t / 700, 1);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = suave(p); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    desenharAnel(suave(p) * m * 0.3, t / 700);
+    pergaminho(suave(p) * h + (p < 1 ? 16 : 0));
     return p < 1;
   });
   trocar();
+  // cada quadradinho tem uma hora de queimar: distância ao foco mais próximo + ruído
+  const tam = 8, nx = Math.ceil(w / tam), ny = Math.ceil(h / tam), N = nx * ny;
+  const focos = Array.from({ length: 3 }, () => [Math.random() * w, Math.random() * h]);
+  const fa = Math.random() * 6, fb = Math.random() * 6;
+  const tempo = new Float32Array(N);
+  let maior = 0;
+  for (let i = 0; i < N; i++) {
+    const x = (i % nx) * tam, y = Math.floor(i / nx) * tam;
+    const d = Math.min(...focos.map(([fx, fy]) => Math.hypot(x - fx, y - fy)));
+    tempo[i] = d + Math.sin(x * 0.013 + fa) * Math.sin(y * 0.017 + fb) * 70 + Math.random() * 18;
+    maior = Math.max(maior, tempo[i]);
+  }
+  for (let i = 0; i < N; i++) tempo[i] /= maior;
+  const ordem = Array.from({ length: N }, (_, i) => i).sort((a, b) => tempo[a] - tempo[b]);
+  const quad = (k: number) => { const i = ordem[k]; return [(i % nx) * tam, Math.floor(i / nx) * tam] as const; };
+  let kc = 0, kb = 0, kl = 0; // carvão, brasa, limpo
   await animar((t) => {
-    const p = Math.min(t / 900, 1);
-    const r = m * 0.3 + suave(p) * (R - m * 0.3);
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'destination-out';
-    g.beginPath(); g.arc(cx, cy, Math.max(0, r - 18), 0, Math.PI * 2); g.fill();
-    g.globalCompositeOperation = 'source-over';
-    desenharAnel(r, (t + 800) / 700);
-    return p < 1;
+    const frente = (t / 1500) * 1.12;
+    for (; kc < N && tempo[ordem[kc]] < frente; kc++) { const [x, y] = quad(kc); g.fillStyle = '#3b2410'; g.fillRect(x, y, tam, tam); }
+    for (; kb < N && tempo[ordem[kb]] < frente - 0.025; kb++) { const [x, y] = quad(kb); g.fillStyle = Math.random() < 0.5 ? '#ff7a1a' : '#ffb347'; g.fillRect(x, y, tam, tam); }
+    for (; kl < N && tempo[ordem[kl]] < frente - 0.06; kl++) { const [x, y] = quad(kl); g.clearRect(x, y, tam, tam); }
+    return kl < N;
   });
   c.remove();
 }
 
-// Rastros de fogo e salto no tempo (inspirado em De Volta para o Futuro).
+// Painel do relógio do tempo e rastros de fogo (inspirado em De Volta para o Futuro):
+// três linhas (destino, presente, última partida) com mês, dia, ano, AM/PM, hora e
+// minuto, cada uma numa cor.
 async function delorean() {
   const { c, g, w, h } = criarTela();
   const FUNDO = '#05060a';
-  const ys = [h * 0.74, h * 0.82];
+  const ys = [h * 0.8, h * 0.88];
   const lingua = (raiz.lang || 'pt').slice(0, 2);
-  const rotulo = ({ en: 'DESTINATION', es: 'DESTINO', zh: '目的地' } as Record<string, string>)[lingua] ?? 'DESTINO';
-  const data = new Date().toLocaleDateString(raiz.lang || 'pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const textos = ({
+    en: { linhas: ['DESTINATION', 'PRESENT', 'LAST DEPARTED'], campos: ['MONTH', 'DAY', 'YEAR', '', 'HOUR', 'MIN'] },
+    es: { linhas: ['DESTINO', 'PRESENTE', 'ÚLTIMA SALIDA'], campos: ['MES', 'DÍA', 'AÑO', '', 'HORA', 'MIN'] },
+    zh: { linhas: ['目的地', '现在', '上次出发'], campos: ['月', '日', '年', '', '时', '分'] },
+  } as Record<string, { linhas: string[]; campos: string[] }>)[lingua] ?? { linhas: ['DESTINO', 'PRESENTE', 'ÚLTIMA PARTIDA'], campos: ['MÊS', 'DIA', 'ANO', '', 'HORA', 'MIN'] };
+  const CORES = ['#ff3b30', '#38ff6a', '#ffb000'];
+  const agora = new Date();
+  const datas = [agora, agora, new Date(performance.timeOrigin)];
+  const valores = (d: Date) => {
+    const h12 = d.getHours() % 12 || 12;
+    return {
+      v: [d.toLocaleDateString(raiz.lang || 'pt-BR', { month: 'short' }).replace('.', '').toUpperCase().slice(0, 3),
+        String(d.getDate()).padStart(2, '0'), String(d.getFullYear()), '', String(h12).padStart(2, '0'), String(d.getMinutes()).padStart(2, '0')],
+      pm: d.getHours() >= 12,
+    };
+  };
+  const larguras = [110, 70, 120, 44, 70, 70];
+  const vw = document.documentElement.clientWidth || w; // sem a barra de rolagem
+  const PW = Math.min(vw - 24, 640), s = PW / 640;
+  const altLinha = 108 * s, PH = altLinha * 3 + 16 * s;
+  const px = vw / 2 - PW / 2, py = Math.max(12, h * 0.36 - PH / 2);
+  const painel = (alfa: number) => {
+    g.globalAlpha = alfa;
+    g.fillStyle = '#2a2d33'; g.fillRect(px, py, PW, PH);
+    g.strokeStyle = '#6b717c'; g.lineWidth = 2; g.strokeRect(px, py, PW, PH);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    datas.forEach((d, r) => {
+      const { v, pm } = valores(d);
+      const y0 = py + 10 * s + r * altLinha;
+      let x = px + (PW - 554 * s) / 2;
+      larguras.forEach((lw, k) => {
+        const bw = lw * s;
+        g.font = `700 ${Math.max(8, 10 * s)}px ${MONO}`;
+        g.fillStyle = '#d7dbe2';
+        if (textos.campos[k]) g.fillText(textos.campos[k], x + bw / 2, y0 + 8 * s);
+        if (k === 3) { // AM / PM
+          ['AM', 'PM'].forEach((txt, j) => {
+            const yy = y0 + (28 + j * 22) * s;
+            g.fillStyle = '#d7dbe2'; g.fillText(txt, x + bw / 2 - 8 * s, yy);
+            const aceso = (j === 1) === pm;
+            g.fillStyle = aceso ? CORES[r] : '#3a1a1a';
+            if (aceso) { g.shadowColor = CORES[r]; g.shadowBlur = 10; }
+            g.beginPath(); g.arc(x + bw / 2 + 12 * s, yy, 4 * s, 0, Math.PI * 2); g.fill();
+            g.shadowBlur = 0;
+          });
+        } else {
+          g.fillStyle = '#120808'; g.fillRect(x, y0 + 16 * s, bw, 50 * s);
+          g.font = `700 ${34 * s}px ${MONO}`;
+          g.fillStyle = CORES[r]; g.shadowColor = CORES[r]; g.shadowBlur = 14;
+          g.fillText(v[k], x + bw / 2, y0 + 42 * s);
+          g.shadowBlur = 0;
+        }
+        x += bw + 14 * s;
+      });
+      // plaquinha com o nome da linha
+      g.font = `700 ${Math.max(8, 11 * s)}px ${MONO}`;
+      const tw = g.measureText(textos.linhas[r]).width + 24 * s;
+      g.fillStyle = '#101114'; g.fillRect(vw / 2 - tw / 2, y0 + 72 * s, tw, 18 * s);
+      g.fillStyle = '#f2f2f2'; g.fillText(textos.linhas[r], vw / 2, y0 + 81 * s);
+    });
+    g.globalAlpha = 1;
+  };
   const fogo = (ate: number, alfa: number) => {
     for (const y of ys) {
       for (let x = 0; x < ate; x += 5) {
@@ -806,20 +875,6 @@ async function delorean() {
     }
     g.globalAlpha = 1;
   };
-  const painel = (alfa: number) => {
-    g.globalAlpha = alfa;
-    g.font = `700 13px ${MONO}`;
-    const larg = Math.max(220, g.measureText(data).width * 1.6 + 40);
-    const x = w / 2 - larg / 2, y = h * 0.3;
-    g.fillStyle = '#16181d'; g.fillRect(x, y, larg, 84);
-    g.strokeStyle = '#555b66'; g.lineWidth = 2; g.strokeRect(x, y, larg, 84);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#c9ced8'; g.fillText(rotulo, w / 2, y + 18);
-    g.font = `700 26px ${MONO}`;
-    g.fillStyle = '#ff3b30'; g.shadowColor = '#ff3b30'; g.shadowBlur = 12;
-    g.fillText(data, w / 2, y + 52);
-    g.shadowBlur = 0; g.globalAlpha = 1;
-  };
   const raio = () => {
     g.strokeStyle = '#cfe8ff'; g.lineWidth = 2; g.shadowColor = '#6fb7ff'; g.shadowBlur = 16;
     g.beginPath();
@@ -829,22 +884,23 @@ async function delorean() {
     g.stroke(); g.shadowBlur = 0;
   };
   await animar((t) => {
-    const p = Math.min(t / 900, 1);
-    const frente = suave(p) * (w + 60);
+    const p = Math.min(t / 1100, 1);
+    const frente = suave(limitar((p - 0.25) / 0.75)) * (w + 60);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = Math.min(1, p * 1.6); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    painel(Math.min(1, p * 2));
+    g.globalAlpha = Math.min(1, p * 3); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    painel(Math.min(1, p * 3));
     fogo(Math.min(frente, w), 1);
     g.fillStyle = '#e8f4ff'; g.shadowColor = '#6fb7ff'; g.shadowBlur = 30;
     for (const y of ys) { g.beginPath(); g.arc(frente, y - 6, 10, 0, Math.PI * 2); g.fill(); }
     g.shadowBlur = 0;
     return p < 1;
   });
-  await animar((t) => { // clarão com raios
-    const p = Math.min(t / 260, 1);
+  await animar((t) => { // um clarão só, sem piscar
+    const p = Math.min(t / 300, 1);
     g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 3; i++) raio();
-    g.globalAlpha = p; g.fillStyle = '#f4faff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    painel(1);
+    raio(); raio();
+    g.globalAlpha = suave(p); g.fillStyle = '#f4faff'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
     return p < 1;
   });
   trocar();
@@ -898,35 +954,73 @@ async function hiperespaco() {
   c.remove();
 }
 
-// Teletransporte (inspirado em Star Trek): o site se desfaz em brilhos e volta.
-async function teletransporte() {
+// Painel de nave (inspirado nas telas de Star Trek): moldura com cotovelos e blocos
+// arredondados em laranja, lilás e azul monta a tela peça por peça e depois se desmonta.
+async function ponte() {
   const { c, g, w, h } = criarTela();
-  const N = Math.min(900, Math.floor((w * h) / 1500));
-  const brilhos = Array.from({ length: N }, () => ({ x: Math.random() * w, y: Math.random() * h, f: Math.random() * 6.28, v: 0.01 + Math.random() * 0.02, s: 0.8 + Math.random() * 1.8, ouro: Math.random() < 0.35 }));
-  const desenhar = (t: number, forca: number) => {
-    brilhos.forEach((b) => {
-      const a = forca * (0.5 + 0.5 * Math.sin(t * b.v + b.f));
-      if (a < 0.05) return;
-      g.globalAlpha = a;
-      g.fillStyle = b.ouro ? '#ffd98a' : '#bfe6ff';
-      g.fillRect(b.x - b.s / 2, b.y - b.s * 2, b.s, b.s * 4);
-      g.fillRect(b.x - b.s * 2, b.y - b.s / 2, b.s * 4, b.s);
-    });
-    g.globalAlpha = 1;
+  const CORES = ['#ff9966', '#cc99cc', '#9999ff', '#ffcc99', '#cc6666', '#ffaa00'];
+  const cor = () => CORES[Math.floor(Math.random() * CORES.length)];
+  const num = () => `${10 + Math.floor(Math.random() * 89)}-${1000 + Math.floor(Math.random() * 8999)}`;
+  const m = 14, bar = Math.max(16, Math.min(28, h * 0.035)), lat = Math.max(64, Math.min(150, w * 0.13));
+  type El = { x: number; y: number; l: number; a: number; r: number[]; cor: string; txt?: string; texto?: boolean };
+  const els: El[] = [];
+  const meio = h * 0.3;
+  // cotovelo de cima e barra
+  els.push({ x: m, y: m, l: lat, a: meio - m, r: [bar * 2.5, 0, 0, 0], cor: CORES[0], txt: num() });
+  els.push({ x: m + lat + 4, y: m, l: w - 2 * m - lat - 4, a: bar, r: [0, bar / 2, bar / 2, 0], cor: CORES[1] });
+  // coluna da esquerda em blocos
+  let y = meio + 6;
+  const fimCol = h - m - bar - 6;
+  while (y < fimCol - 20) {
+    const a = Math.min(fimCol - y, 36 + Math.random() * 60);
+    els.push({ x: m, y, l: lat, a, r: [0, 0, 0, 0], cor: cor(), txt: num() });
+    y += a + 6;
+  }
+  // cotovelo de baixo e barra
+  els.push({ x: m, y: h - m - bar, l: lat, a: bar, r: [0, 0, 0, bar * 2.5], cor: CORES[2] });
+  els.push({ x: m + lat + 4, y: h - m - bar, l: w - 2 * m - lat - 4, a: bar, r: [0, bar / 2, bar / 2, 0], cor: CORES[3] });
+  // botões em pílula e linhas de texto na área do meio
+  const x0 = m + lat + 28, x1 = w - m;
+  for (let yy = m + bar + 28; yy < h - m - bar - 40; yy += bar * 1.7) {
+    if (Math.random() < 0.35) { els.push({ x: x0, y: yy, l: 0, a: bar, r: [], cor: CORES[5], texto: true, txt: Array.from({ length: 6 }, () => Array.from({ length: 4 }, base).join('')).join('  ') }); continue; }
+    let x = x0;
+    while (x < x1 - 60) {
+      const l = Math.min(x1 - x, 50 + Math.random() * 130);
+      els.push({ x, y: yy, l, a: bar, r: [bar / 2], cor: cor(), txt: Math.random() < 0.6 ? num() : undefined });
+      x += l + 8;
+      if (Math.random() < 0.25) break;
+    }
+  }
+  const n = els.length;
+  const desenhar = (e: El) => {
+    if (e.texto) {
+      g.font = `700 ${Math.round(bar * 0.6)}px ${MONO}`; g.fillStyle = e.cor; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(e.txt!, e.x, e.y + e.a / 2);
+      return;
+    }
+    g.fillStyle = e.cor;
+    g.beginPath(); g.roundRect(e.x, e.y, e.l, e.a, e.r); g.fill();
+    if (e.txt && e.a >= 16) {
+      g.font = `700 ${Math.max(9, Math.round(Math.min(bar * 0.5, 13)))}px ${MONO}`; g.fillStyle = '#000'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+      g.fillText(e.txt, e.x + e.l - 8, e.y + e.a - 3);
+    }
   };
   await animar((t) => {
     const p = Math.min(t / 900, 1);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = suave(p); g.fillStyle = '#02040a'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    desenhar(t, Math.sin((Math.PI * p) / 2));
+    g.globalAlpha = Math.min(1, p * 5); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    const vis = Math.floor(limitar((p - 0.1) / 0.85) * n);
+    for (let i = 0; i < vis; i++) desenhar(els[i]);
     return p < 1;
   });
   trocar();
+  await esperar(150);
   await animar((t) => {
-    const p = Math.min(t / 900, 1);
+    const p = Math.min(t / 800, 1);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = 1 - suave(p); g.fillStyle = '#02040a'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    desenhar(t + 900, Math.cos((Math.PI * p) / 2));
+    g.globalAlpha = 1 - limitar((p - 0.75) / 0.25); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    const vis = n - Math.floor(limitar(p / 0.75) * n);
+    for (let i = 0; i < vis; i++) desenhar(els[i]);
     return p < 1;
   });
   c.remove();
@@ -990,17 +1084,10 @@ async function neon() {
     g.fillStyle = degrade; g.fill();
     g.fillStyle = tons[i]; g.fill();
   };
-  const nome = () => {
-    g.font = `italic 800 ${Math.min(64, w / 11)}px 'Space Grotesk', system-ui, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 6; g.strokeStyle = '#120420'; g.strokeText('portfolio.md', w / 2, h / 2);
-    g.fillStyle = '#fff4fb'; g.fillText('portfolio.md', w / 2, h / 2);
-  };
   await animar((t) => {
     const p = Math.min(t / 800, 1);
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.1) / 0.6))) * (w + inc * 2));
-    if (p > 0.7) { g.globalAlpha = (p - 0.7) / 0.3; nome(); g.globalAlpha = 1; }
     return p < 1;
   });
   trocar();
@@ -1082,45 +1169,54 @@ async function talos() {
   c.remove();
 }
 
-// Início de batalha (no clima dos jogos de Pokémon): a tela pisca e faixas
-// fecham alternando os lados.
+// Início de batalha (no clima dos jogos antigos de Pokémon), sem piscar a tela:
+// quadrados fecham em espiral, de fora para dentro, e abrem de dentro para fora.
 async function batalha() {
   const { c, g, w, h } = criarTela();
-  const n = 14, alt = h / n;
-  await animar((t) => { // três piscadas
-    const p = Math.min(t / 420, 1);
-    g.clearRect(0, 0, w, h);
-    if (Math.floor(p * 6) % 2 === 0 && p < 1) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, w, h); }
-    return p < 1;
-  });
-  const faixas = (fechar: boolean) => animar((t) => {
-    const p = Math.min(t / 650, 1);
-    g.clearRect(0, 0, w, h);
+  const tam = Math.max(32, Math.round(Math.min(w, h) / 10));
+  const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
+  const espiral: [number, number][] = [];
+  let topo = 0, baixo = ny - 1, esq = 0, dir = nx - 1;
+  while (topo <= baixo && esq <= dir) {
+    for (let x = esq; x <= dir; x++) espiral.push([x, topo]);
+    topo++;
+    for (let y = topo; y <= baixo; y++) espiral.push([dir, y]);
+    dir--;
+    if (topo <= baixo) { for (let x = dir; x >= esq; x--) espiral.push([x, baixo]); baixo--; }
+    if (esq <= dir) { for (let y = baixo; y >= topo; y--) espiral.push([esq, y]); esq++; }
+  }
+  const N = espiral.length;
+  let feitos = 0;
+  await animar((t) => {
+    const p = Math.min(t / 800, 1);
+    const total = Math.floor(p * N);
     g.fillStyle = '#0b0b0f';
-    for (let i = 0; i < n; i++) {
-      const q = suave(limitar((p - (i / n) * 0.3) / 0.7));
-      const larg = (fechar ? q : 1 - q) * w;
-      g.fillRect(i % 2 ? w - larg : 0, Math.floor(i * alt), larg, Math.ceil(alt) + 1);
-    }
+    for (; feitos < total; feitos++) { const [x, y] = espiral[feitos]; g.fillRect(x * tam, y * tam, tam, tam); }
     return p < 1;
   });
-  await faixas(true);
   trocar();
-  await esperar(120);
-  await faixas(false);
+  await esperar(150);
+  let limpos = 0;
+  await animar((t) => {
+    const p = Math.min(t / 700, 1);
+    const total = Math.floor(p * N);
+    for (; limpos < total; limpos++) { const [x, y] = espiral[N - 1 - limpos]; g.clearRect(x * tam, y * tam, tam, tam); }
+    return p < 1;
+  });
   c.remove();
 }
 
 const EFEITOS: Record<string, () => Promise<void>> = {
   matrix, dna, helice, helices, gel, cromatograma, mitose, pcr, pixels, alinhamento, boot, crt, glitch, embaralhar,
-  anel, delorean, hiperespaco, teletransporte, portal, neon, talos, batalha,
+  anel, delorean, hiperespaco, ponte, portal, neon, talos, batalha,
 };
 
 // Sem ?efeito= na URL, a animação é sorteada pelo sentido da troca. A hélice com
-// letras é a principal (metade das vezes); o resto divide a outra metade.
+// letras é a principal (95% das vezes); as outras dividem os 5% restantes.
 const SORTEIO: Record<'paraTerminal' | 'paraNormal', [string, number][]> = {
-  paraTerminal: [['helice', 4], ['boot', 2], ['glitch', 2]], // tecnologia
-  paraNormal: [['helice', 4], ['gel', 4 / 3], ['alinhamento', 4 / 3], ['cromatograma', 4 / 3]], // biologia
+  paraTerminal: [['helice', 95], ['boot', 2.5], ['glitch', 2.5]], // tecnologia
+  paraNormal: [['helice', 95], ['gel', 5 / 3], ['alinhamento', 5 / 3], ['cromatograma', 5 / 3]], // biologia
+  // Aprovadas e guardadas, fora do sorteio por enquanto: helices, hiperespaco, portal.
 };
 function sortear() {
   const lista = SORTEIO[raiz.dataset.modo === 'terminal' ? 'paraNormal' : 'paraTerminal'];
