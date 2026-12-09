@@ -184,10 +184,39 @@ const bases = ['a', 'c', 'g', 't'];
   const bModo = document.querySelector<HTMLButtonElement>('.pf .modo')!;
   const marcar = () => bModo.setAttribute('aria-pressed', String(raiz.dataset.modo === 'terminal'));
   marcar();
-  bModo.addEventListener('click', () => {
+  function trocar() {
     if (raiz.dataset.modo === 'terminal') delete raiz.dataset.modo; else raiz.dataset.modo = 'terminal';
     try { localStorage.setItem('pf-modo', raiz.dataset.modo ?? ''); } catch {}
     marcar();
+  }
+
+  // Animação da troca: o navegador tira uma "foto" do site antes e depois e anima
+  // só essas fotos por cima (View Transitions). O site de verdade já está trocado
+  // por baixo e volta a ser clicável quando a animação acaba, então nenhum elemento
+  // fica pela metade. Navegador sem suporte ou com "reduzir movimento": troca na hora.
+  // Efeito padrão: círculo saindo do botão. Para comparar: ?efeito=cortina (de cima para baixo).
+  let animando = false;
+  bModo.addEventListener('click', () => {
+    const doc = document as Document & { startViewTransition?: (f: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+    const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!doc.startViewTransition || reduz) { trocar(); return; }
+    if (animando) return;
+    animando = true;
+    const r = bModo.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const raio = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const cortina = new URLSearchParams(location.search).get('efeito') === 'cortina';
+    const t = doc.startViewTransition(trocar);
+    t.ready.then(() => {
+      raiz.animate(
+        { clipPath: cortina
+            ? ['inset(0 0 100% 0)', 'inset(0 0 0% 0)']
+            : [`circle(0px at ${x}px ${y}px)`, `circle(${raio}px at ${x}px ${y}px)`] },
+        { duration: cortina ? 1100 : 1000, easing: 'cubic-bezier(.65, 0, .35, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    }).catch(() => {});
+    t.finished.finally(() => { animando = false; });
   });
 </script>
 
@@ -316,6 +345,9 @@ const bases = ['a', 'c', 'g', 't'];
   .pf .fim-prompt { margin-top: 18px; }
   .pf .cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--a); animation: piscar 1.1s steps(1) infinite; }
   @keyframes piscar { 50% { opacity: 0; } }
+  /* Troca de modo: só as "fotos" animam (ver script do botão) */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { z-index: 2; }
   .pf .foto { position: relative; }
   .pf .foto-barra { display: none; }
 
