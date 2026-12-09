@@ -3,7 +3,7 @@
 Site em Astro. Estudo e decisões em `../ESTUDO-PORTFOLIO.md`.
 
 - Conteúdo: `src/conteudo/pt.ts` (fonte; nível 1 = só o que já é público). `publicos` define em que versão cada item aparece e em que ordem.
-- Páginas: `/` (geral, com seletor "Ver como"; aceita `?v=dados|bioinfo|biodiv`) e os links travados `/dados/`, `/bioinfo/`, `/biodiversidade/` (sem seletor).
+- Páginas: `/` (geral; sem seletor desde 09/12 — o componente ainda aceita `seletor` se um dia voltar) e os links `/dados/`, `/bioinfo/`, `/biodiversidade/` (sem seletor).
 - Idiomas configurados (pt, en, es, zh = chinês simplificado); só o pt tem conteúdo por enquanto.
 
 ```

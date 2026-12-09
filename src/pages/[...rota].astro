@@ -1,7 +1,7 @@
 ---
 // Todas as páginas fora da raiz pt, numa rota só (evita conflito entre rotas dinâmicas):
 // - links travados em pt: /dados/, /bioinfo/, /biodiversidade/
-// - página geral (com seletor) em en, es e zh: /en/, /es/, /zh/
+// - página geral em en, es e zh: /en/, /es/, /zh/
 // - links travados em en, es e zh: /en/data/, /es/datos/, /zh/bioinfo/...
 import Base from '../layouts/Base.astro';
 import Portfolio from '../components/Portfolio.astro';
@@ -21,5 +21,5 @@ const C = conteudos[lingua];
 ---
 <Base titulo={`${C.perfil.nome} — ${C.perfil.titulo[id]}`} descricao={C.perfil.apresentacao[id]} lang={C.lang}>
   <Alternos slot="head" versao={id} />
-  <Portfolio versao={id} lingua={lingua} seletor={id === 'geral'} />
+  <Portfolio versao={id} lingua={lingua} />
 </Base>
