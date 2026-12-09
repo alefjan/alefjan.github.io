@@ -377,116 +377,12 @@ async function cromatograma() {
   c.remove();
 }
 
-// Mitose: uma célula cresce do centro e cobre o site; depois ela se divide em duas
-// (o sulco aperta em cima e embaixo primeiro) e as metades se afastam.
-async function mitose() {
-  const pal = paleta();
-  const { c, g, w, h } = criarTela();
-  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy) + 10;
-  const m = Math.min(w, h);
-  const cromos = Array.from({ length: 12 }, (_, i) => ({ x: (Math.random() - 0.5) * m * 0.6, y: (Math.random() - 0.5) * m * 0.6, ya: ((i + 0.5) / 12 - 0.5) * m * 0.55, b: base() }));
-  g.font = `700 16px ${MONO}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  await animar((t) => {
-    const p = Math.min(t / 650, 1);
-    const r = suave(p) * R;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = pal.fundo;
-    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = pal.bases.A; g.lineWidth = 3; g.stroke();
-    cromos.forEach((k) => {
-      if (Math.hypot(k.x, k.y) < r - 20) { g.fillStyle = pal.bases[k.b]; g.fillText(k.b + PARES[k.b], cx + k.x, cy + k.y); }
-    });
-    return p < 1;
-  });
-  trocar();
-  const rx = m * 0.28, ry = h * 0.56;
-  await animar((t) => {
-    const p = Math.min(t / 1200, 1);
-    const junta = suave(limitar(p / 0.3)); // cromossomos vão para o meio
-    const d = suave(limitar((p - 0.2) / 0.8)) * (w / 2 + rx + 10);
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = pal.fundo;
-    g.fillRect(0, 0, Math.max(0, cx - d), h);
-    g.fillRect(Math.min(w, cx + d), 0, w, h);
-    g.beginPath(); g.ellipse(cx - d, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx + d, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = pal.bases.A; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(cx - d, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2); g.stroke();
-    g.beginPath(); g.ellipse(cx + d, cy, rx, ry, 0, Math.PI / 2, Math.PI * 1.5); g.stroke();
-    cromos.forEach((k) => {
-      const y = cy + k.y + (k.ya - k.y) * junta;
-      const afasta = 14 + Math.abs(k.x) * (1 - junta);
-      g.fillStyle = pal.bases[k.b]; g.fillText(k.b, cx + k.x * (1 - junta) - afasta * junta - d - 14 * junta * (d > 0 ? 1 : 0), y);
-      g.fillStyle = pal.bases[PARES[k.b]]; g.fillText(PARES[k.b], cx + k.x * (1 - junta) + afasta * junta + d + 14 * junta * (d > 0 ? 1 : 0), y);
-    });
-    return p < 1;
-  });
-  c.remove();
-}
-
 // Grade de quadradinhos (usada pela PCR e pela dissolução em pixels).
 function grade(w: number, h: number, tam: number) {
   const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
   const N = nx * ny;
   const pos = (i: number) => [(i % nx) * tam, Math.floor(i / nx) * tam] as const;
   return { N, pos };
-}
-
-// PCR: as cópias dobram a cada ciclo (1, 2, 4, 8...) até cobrir a tela.
-async function pcr() {
-  const pal = paleta();
-  const { c, g, w, h } = criarTela();
-  const tam = 20;
-  const { N, pos } = grade(w, h, tam);
-  const ordem = embaralhada(N);
-  const letras = Array.from({ length: N }, base);
-  const ciclos = Math.ceil(Math.log2(N));
-  const lingua = (raiz.lang || 'pt').slice(0, 2);
-  const [rCiclo, rCopias] = ({ en: ['cycle', 'copies'], es: ['ciclo', 'copias'], zh: ['循环', '拷贝'] } as Record<string, string[]>)[lingua] ?? ['ciclo', 'cópias'];
-  g.font = `700 12px ${MONO}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const celula = (k: number, nova: boolean) => {
-    const i = ordem[k];
-    const [x, y] = pos(i);
-    g.fillStyle = pal.fundo; g.fillRect(x, y, tam, tam);
-    g.globalAlpha = nova ? 1 : 0.3;
-    g.fillStyle = pal.bases[letras[i]]; g.fillText(letras[i], x + tam / 2, y + tam / 2 + 1);
-    g.globalAlpha = 1;
-  };
-  let feitas = 0, antes = 0;
-  await animar((t) => {
-    const p = Math.min(t / 1100, 1);
-    const ciclo = Math.min(ciclos, Math.floor(p * (ciclos + 1)));
-    const total = Math.min(N, 2 ** ciclo);
-    if (total > feitas) {
-      for (let k = antes; k < feitas; k++) celula(k, false);
-      for (let k = feitas; k < total; k++) celula(k, true);
-      antes = feitas; feitas = total;
-    }
-    g.font = `700 13px ${MONO}`;
-    g.textAlign = 'left';
-    const texto = `PCR · ${rCiclo} ${ciclo} · ${total} ${rCopias}`;
-    g.fillStyle = pal.fundo; g.fillRect(12, h - 40, g.measureText(texto).width + 20, 28);
-    g.fillStyle = pal.claro; g.fillText(texto, 22, h - 26);
-    g.font = `700 12px ${MONO}`;
-    g.textAlign = 'center';
-    return p < 1;
-  });
-  for (let k = antes; k < N; k++) celula(k, false);
-  trocar();
-  const saida = embaralhada(N);
-  let limpas = 0;
-  await animar((t) => {
-    const p = Math.min(t / 800, 1);
-    const total = p >= 1 ? N : Math.min(N, Math.floor(2 ** (p * (ciclos + 1))) - 1);
-    for (let k = limpas; k < total; k++) { const [x, y] = pos(saida[k]); g.clearRect(x, y, tam, tam); }
-    limpas = Math.max(limpas, total);
-    return p < 1;
-  });
-  c.remove();
 }
 
 // Dissolução em pixels: blocos aparecem ao acaso cobrindo o site e somem ao acaso.
@@ -738,58 +634,51 @@ async function embaralhar() {
 // ---------- homenagens a filmes e jogos ----------
 // Só a ideia do efeito, com desenho próprio: sem logos, personagens, músicas ou frases.
 
-// Pergaminho que queima (inspirado em O Senhor dos Anéis): um pergaminho escrito à
-// mão desenrola sobre o site e depois queima a partir de alguns pontos, com borda em
-// brasa, revelando o site novo.
+// Anel de letras em fogo (inspirado em O Senhor dos Anéis).
 async function anel() {
   const { c, g, w, h } = criarTela();
-  const PAPEL = '#e8d5a9', TINTA = '#4a3520';
-  const lh = 34;
-  const linhas = Array.from({ length: Math.ceil(h / lh) }, () =>
-    Array.from({ length: 14 }, () => Array.from({ length: 3 + Math.floor(Math.random() * 4) }, base).join('')).join(' '));
-  const vinheta = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.hypot(w, h) / 2);
-  vinheta.addColorStop(0, 'rgba(120,80,30,0)');
-  vinheta.addColorStop(1, 'rgba(110,70,25,.5)');
-  const pergaminho = (ate: number) => {
-    g.fillStyle = PAPEL; g.fillRect(0, 0, w, ate);
-    g.fillStyle = vinheta; g.fillRect(0, 0, w, ate);
-    g.font = `italic 600 20px Georgia, 'Times New Roman', serif`;
-    g.fillStyle = TINTA; g.textAlign = 'left'; g.textBaseline = 'middle';
-    linhas.forEach((l, i) => { const y = 36 + i * lh; if (y < ate - 12) g.fillText(l, 24, y); });
-    if (ate < h) { // rolo
-      g.fillStyle = '#b8985e'; g.fillRect(0, ate - 16, w, 16);
-      g.fillStyle = '#8a6a36'; g.fillRect(0, ate - 4, w, 4);
+  const cx = w / 2, cy = h / 2, R = Math.hypot(cx, cy) + 60, m = Math.min(w, h);
+  const FUNDO = '#0b0704';
+  const desenharAnel = (r: number, giro: number) => {
+    if (r < 4) return;
+    g.save();
+    g.strokeStyle = '#d4a017'; g.shadowColor = '#ff9800'; g.shadowBlur = 22; g.lineWidth = 4;
+    g.beginPath(); g.arc(cx, cy, r + 16, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, Math.max(1, r - 16), 0, Math.PI * 2); g.stroke();
+    g.shadowBlur = 0;
+    const n = Math.max(12, Math.floor((2 * Math.PI * r) / 15));
+    g.font = `italic 700 15px Georgia, serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const a = giro + (i / n) * Math.PI * 2;
+      g.save();
+      g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      g.rotate(a + Math.PI / 2);
+      g.fillStyle = i % 3 ? '#ff9a2e' : '#fff1c1';
+      g.fillText('ACGT'[i % 4], 0, 0);
+      g.restore();
     }
+    g.restore();
   };
   await animar((t) => {
-    const p = Math.min(t / 700, 1);
+    const p = Math.min(t / 800, 1);
     g.clearRect(0, 0, w, h);
-    pergaminho(suave(p) * h + (p < 1 ? 16 : 0));
+    g.globalAlpha = suave(p); g.fillStyle = FUNDO; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+    desenharAnel(suave(p) * m * 0.3, t / 700);
     return p < 1;
   });
   trocar();
-  // cada quadradinho tem uma hora de queimar: distância ao foco mais próximo + ruído
-  const tam = 8, nx = Math.ceil(w / tam), ny = Math.ceil(h / tam), N = nx * ny;
-  const focos = Array.from({ length: 3 }, () => [Math.random() * w, Math.random() * h]);
-  const fa = Math.random() * 6, fb = Math.random() * 6;
-  const tempo = new Float32Array(N);
-  let maior = 0;
-  for (let i = 0; i < N; i++) {
-    const x = (i % nx) * tam, y = Math.floor(i / nx) * tam;
-    const d = Math.min(...focos.map(([fx, fy]) => Math.hypot(x - fx, y - fy)));
-    tempo[i] = d + Math.sin(x * 0.013 + fa) * Math.sin(y * 0.017 + fb) * 70 + Math.random() * 18;
-    maior = Math.max(maior, tempo[i]);
-  }
-  for (let i = 0; i < N; i++) tempo[i] /= maior;
-  const ordem = Array.from({ length: N }, (_, i) => i).sort((a, b) => tempo[a] - tempo[b]);
-  const quad = (k: number) => { const i = ordem[k]; return [(i % nx) * tam, Math.floor(i / nx) * tam] as const; };
-  let kc = 0, kb = 0, kl = 0; // carvão, brasa, limpo
   await animar((t) => {
-    const frente = (t / 1500) * 1.12;
-    for (; kc < N && tempo[ordem[kc]] < frente; kc++) { const [x, y] = quad(kc); g.fillStyle = '#3b2410'; g.fillRect(x, y, tam, tam); }
-    for (; kb < N && tempo[ordem[kb]] < frente - 0.025; kb++) { const [x, y] = quad(kb); g.fillStyle = Math.random() < 0.5 ? '#ff7a1a' : '#ffb347'; g.fillRect(x, y, tam, tam); }
-    for (; kl < N && tempo[ordem[kl]] < frente - 0.06; kl++) { const [x, y] = quad(kl); g.clearRect(x, y, tam, tam); }
-    return kl < N;
+    const p = Math.min(t / 900, 1);
+    const r = m * 0.3 + suave(p) * (R - m * 0.3);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = FUNDO; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';
+    g.beginPath(); g.arc(cx, cy, Math.max(0, r - 18), 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    desenharAnel(r, (t + 800) / 700);
+    return p < 1;
   });
   c.remove();
 }
@@ -809,7 +698,8 @@ async function delorean() {
   } as Record<string, { linhas: string[]; campos: string[] }>)[lingua] ?? { linhas: ['DESTINO', 'PRESENTE', 'ÚLTIMA PARTIDA'], campos: ['MÊS', 'DIA', 'ANO', '', 'HORA', 'MIN'] };
   const CORES = ['#ff3b30', '#38ff6a', '#ffb000'];
   const agora = new Date();
-  const datas = [agora, agora, new Date(performance.timeOrigin)];
+  // Destino e última partida: as datas do filme; presente: a hora de quem está vendo o site.
+  const datas = [new Date(1955, 10, 5, 6, 15), agora, new Date(1985, 9, 26, 1, 35)];
   const valores = (d: Date) => {
     const h12 = d.getHours() % 12 || 12;
     return {
@@ -954,73 +844,66 @@ async function hiperespaco() {
   c.remove();
 }
 
-// Painel de nave (inspirado nas telas de Star Trek): moldura com cotovelos e blocos
-// arredondados em laranja, lilás e azul monta a tela peça por peça e depois se desmonta.
-async function ponte() {
+// Nave estelar atravessando a tela (inspirada em Star Trek; desenho próprio e
+// simplificado, de perfil: disco, pescoço, casco de baixo e uma nacele). Na ida ela
+// arrasta o espaço por cima do site; na volta passa de novo, limpando o espaço, e
+// acelera para a dobra no fim.
+async function nave() {
   const { c, g, w, h } = criarTela();
-  const CORES = ['#ff9966', '#cc99cc', '#9999ff', '#ffcc99', '#cc6666', '#ffaa00'];
-  const cor = () => CORES[Math.floor(Math.random() * CORES.length)];
-  const num = () => `${10 + Math.floor(Math.random() * 89)}-${1000 + Math.floor(Math.random() * 8999)}`;
-  const m = 14, bar = Math.max(16, Math.min(28, h * 0.035)), lat = Math.max(64, Math.min(150, w * 0.13));
-  type El = { x: number; y: number; l: number; a: number; r: number[]; cor: string; txt?: string; texto?: boolean };
-  const els: El[] = [];
-  const meio = h * 0.3;
-  // cotovelo de cima e barra
-  els.push({ x: m, y: m, l: lat, a: meio - m, r: [bar * 2.5, 0, 0, 0], cor: CORES[0], txt: num() });
-  els.push({ x: m + lat + 4, y: m, l: w - 2 * m - lat - 4, a: bar, r: [0, bar / 2, bar / 2, 0], cor: CORES[1] });
-  // coluna da esquerda em blocos
-  let y = meio + 6;
-  const fimCol = h - m - bar - 6;
-  while (y < fimCol - 20) {
-    const a = Math.min(fimCol - y, 36 + Math.random() * 60);
-    els.push({ x: m, y, l: lat, a, r: [0, 0, 0, 0], cor: cor(), txt: num() });
-    y += a + 6;
-  }
-  // cotovelo de baixo e barra
-  els.push({ x: m, y: h - m - bar, l: lat, a: bar, r: [0, 0, 0, bar * 2.5], cor: CORES[2] });
-  els.push({ x: m + lat + 4, y: h - m - bar, l: w - 2 * m - lat - 4, a: bar, r: [0, bar / 2, bar / 2, 0], cor: CORES[3] });
-  // botões em pílula e linhas de texto na área do meio
-  const x0 = m + lat + 28, x1 = w - m;
-  for (let yy = m + bar + 28; yy < h - m - bar - 40; yy += bar * 1.7) {
-    if (Math.random() < 0.35) { els.push({ x: x0, y: yy, l: 0, a: bar, r: [], cor: CORES[5], texto: true, txt: Array.from({ length: 6 }, () => Array.from({ length: 4 }, base).join('')).join('  ') }); continue; }
-    let x = x0;
-    while (x < x1 - 60) {
-      const l = Math.min(x1 - x, 50 + Math.random() * 130);
-      els.push({ x, y: yy, l, a: bar, r: [bar / 2], cor: cor(), txt: Math.random() < 0.6 ? num() : undefined });
-      x += l + 8;
-      if (Math.random() < 0.25) break;
+  const FUNDO = '#03040a';
+  const L = Math.min(w * 0.42, 460), cy = h * 0.45;
+  const estrelas = Array.from({ length: 240 }, () => [Math.random() * w, Math.random() * h, 0.4 + Math.random() * 1.4]);
+  const ceu = (de: number, ate: number) => {
+    if (ate <= de) return;
+    g.fillStyle = FUNDO; g.fillRect(de, 0, ate - de, h);
+    g.fillStyle = '#dfe8ff';
+    estrelas.forEach(([x, y, r]) => { if (x >= de && x < ate) { g.globalAlpha = 0.35 + r * 0.35; g.fillRect(x, y, r, r); } });
+    g.globalAlpha = 1;
+  };
+  const elipse = (x: number, y: number, rx: number, ry: number) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+  const desenharNave = (x: number, estica: number) => {
+    if (estica > 0) { // rastro de dobra
+      const grad = g.createLinearGradient(x - L * (0.6 + estica * 3), 0, x, 0);
+      grad.addColorStop(0, 'rgba(111,208,255,0)'); grad.addColorStop(1, 'rgba(111,208,255,.55)');
+      g.fillStyle = grad; g.fillRect(x - L * (0.6 + estica * 3), cy - L * 0.18, L * (0.6 + estica * 3), L * 0.3);
     }
-  }
-  const n = els.length;
-  const desenhar = (e: El) => {
-    if (e.texto) {
-      g.font = `700 ${Math.round(bar * 0.6)}px ${MONO}`; g.fillStyle = e.cor; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(e.txt!, e.x, e.y + e.a / 2);
-      return;
-    }
-    g.fillStyle = e.cor;
-    g.beginPath(); g.roundRect(e.x, e.y, e.l, e.a, e.r); g.fill();
-    if (e.txt && e.a >= 16) {
-      g.font = `700 ${Math.max(9, Math.round(Math.min(bar * 0.5, 13)))}px ${MONO}`; g.fillStyle = '#000'; g.textAlign = 'right'; g.textBaseline = 'bottom';
-      g.fillText(e.txt, e.x + e.l - 8, e.y + e.a - 3);
-    }
+    g.save();
+    g.translate(x, cy);
+    g.scale(L * (1 + estica * 0.8), L);
+    const casco = '#cfd6e0', sombra = '#8e98a8';
+    g.fillStyle = sombra; // pilone
+    g.beginPath(); g.moveTo(-0.22, 0.05); g.lineTo(-0.15, 0.05); g.lineTo(-0.29, -0.12); g.lineTo(-0.36, -0.12); g.closePath(); g.fill();
+    g.fillStyle = casco; g.beginPath(); g.roundRect(-0.66, -0.17, 0.54, 0.055, 0.027); g.fill(); // nacele
+    g.shadowColor = '#6fd0ff'; g.shadowBlur = 14;
+    g.fillStyle = '#6fd0ff'; g.fillRect(-0.6, -0.152, 0.42, 0.014);
+    g.shadowColor = '#ff4a3a'; g.fillStyle = '#ff4a3a'; elipse(-0.125, -0.1425, 0.024, 0.024);
+    g.shadowBlur = 0;
+    g.fillStyle = casco; elipse(-0.1, 0.08, 0.25, 0.055); // casco de baixo
+    g.shadowColor = '#ffb347'; g.shadowBlur = 14; g.fillStyle = '#ffb347'; elipse(0.145, 0.082, 0.024, 0.024); g.shadowBlur = 0;
+    g.fillStyle = sombra; // pescoço
+    g.beginPath(); g.moveTo(0.1, -0.09); g.lineTo(0.2, -0.09); g.lineTo(0.04, 0.04); g.lineTo(-0.04, 0.04); g.closePath(); g.fill();
+    g.fillStyle = casco; elipse(0.3, -0.11, 0.3, 0.045); // disco
+    g.fillStyle = '#e9eef5'; elipse(0.3, -0.152, 0.08, 0.022);
+    g.fillStyle = '#fff6c8';
+    for (let i = 0; i < 12; i++) g.fillRect(0.08 + i * 0.038, -0.113, 0.01, 0.007);
+    g.restore();
   };
   await animar((t) => {
-    const p = Math.min(t / 900, 1);
+    const p = Math.min(t / 1200, 1);
+    const x = -L * 0.7 + suave(p) * (w + L * 1.5);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = Math.min(1, p * 5); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    const vis = Math.floor(limitar((p - 0.1) / 0.85) * n);
-    for (let i = 0; i < vis; i++) desenhar(els[i]);
+    ceu(0, Math.min(w, x - L * 0.2));
+    if (p >= 1) ceu(0, w);
+    else desenharNave(x, 0);
     return p < 1;
   });
   trocar();
-  await esperar(150);
   await animar((t) => {
-    const p = Math.min(t / 800, 1);
+    const p = Math.min(t / 1200, 1);
+    const x = -L * 0.7 + Math.pow(p, 2) * (w + L * 3);
     g.clearRect(0, 0, w, h);
-    g.globalAlpha = 1 - limitar((p - 0.75) / 0.25); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
-    const vis = n - Math.floor(limitar(p / 0.75) * n);
-    for (let i = 0; i < vis; i++) desenhar(els[i]);
+    ceu(Math.max(0, x + L * 0.62), w);
+    if (p < 1) desenharNave(x, Math.max(0, (p - 0.55) / 0.45));
     return p < 1;
   });
   c.remove();
@@ -1069,111 +952,97 @@ async function portal() {
   c.remove();
 }
 
-// Painéis inclinados com pôr do sol neon (no clima de GTA VI).
+// Painéis inclinados com pôr do sol neon (no clima de GTA VI), com a tela de jogo
+// adaptada para a biologia: hélices no lugar das estrelas de procurado, contador de
+// pares de bases no lugar do dinheiro, minimapa com uma célula e rota até o núcleo,
+// barras de vida e colete.
 async function neon() {
   const { c, g, w, h } = criarTela();
+  const vw = document.documentElement.clientWidth || w;
   const inc = h * 0.35, n = 5;
   const bw = (w + inc) / n + 2;
   const degrade = g.createLinearGradient(0, 0, 0, h);
   degrade.addColorStop(0, '#2b0f4c'); degrade.addColorStop(0.45, '#ff3d8b'); degrade.addColorStop(0.75, '#ff8a3d'); degrade.addColorStop(1, '#ffd166');
   const tons = ['#00000000', '#00000022', '#00000044', '#00000011', '#00000033'];
+  const silhueta = (x0: number, i: number) => { // hélice escura dentro de alguns painéis
+    if (i % 2) return;
+    const cx = x0 + inc * 0.5 + bw / 2, amp = bw * 0.22;
+    g.strokeStyle = 'rgba(30,5,40,.35)'; g.lineWidth = Math.max(4, bw * 0.05);
+    for (const fase of [0, Math.PI]) {
+      g.beginPath();
+      for (let y = 0; y <= h; y += 8) { const x = cx - (y / h) * inc * 0.5 + Math.sin(y / 40 + fase) * amp; y ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+  };
   const painel = (i: number, dx: number) => {
     const x0 = -inc + i * (bw - 2) + dx;
     g.beginPath();
     g.moveTo(x0 + inc, 0); g.lineTo(x0 + inc + bw, 0); g.lineTo(x0 + bw, h); g.lineTo(x0, h); g.closePath();
     g.fillStyle = degrade; g.fill();
     g.fillStyle = tons[i]; g.fill();
+    g.save(); g.clip(); silhueta(x0, i); g.restore();
+  };
+  const helice = (x: number, y: number, s: number, aceso: boolean) => {
+    g.lineWidth = 2.5; g.strokeStyle = aceso ? '#ffffff' : 'rgba(255,255,255,.3)';
+    for (const fase of [0, Math.PI]) {
+      g.beginPath();
+      for (let k = 0; k <= 16; k++) { const yy = y + (k / 16) * s; const xx = x + s * 0.3 + Math.sin((k / 16) * Math.PI * 2 + fase) * s * 0.28; k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
+      g.stroke();
+    }
+  };
+  const hud = (alfa: number) => {
+    g.globalAlpha = alfa;
+    const s = Math.max(18, Math.min(28, vw / 30));
+    for (let i = 0; i < 5; i++) helice(vw - 20 - (5 - i) * s * 0.8, 20, s, i < 3);
+    g.font = `800 ${Math.round(s * 0.95)}px 'Space Grotesk', system-ui, sans-serif`;
+    g.textAlign = 'right'; g.textBaseline = 'top';
+    const dinheiro = '3.200.000.000 bp';
+    g.lineWidth = 5; g.strokeStyle = '#0b2a10'; g.strokeText(dinheiro, vw - 20, 28 + s);
+    g.fillStyle = '#7dff7d'; g.fillText(dinheiro, vw - 20, 28 + s);
+    // minimapa com uma célula
+    const r = Math.max(46, Math.min(78, Math.min(vw, h) * 0.11));
+    const mx = 20 + r, my = h - 40 - r;
+    g.save();
+    g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#1d2b24'; g.fillRect(mx - r, my - r, r * 2, r * 2);
+    g.strokeStyle = '#6fbf8a'; g.lineWidth = 3; g.beginPath(); g.ellipse(mx + r * 0.1, my - r * 0.05, r * 0.8, r * 0.62, 0.3, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#3d6b52'; g.beginPath(); g.arc(mx + r * 0.3, my - r * 0.15, r * 0.24, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8fd18f'; [[-0.35, 0.2], [-0.1, 0.35], [0.05, -0.4], [-0.45, -0.2]].forEach(([a, b]) => { g.beginPath(); g.ellipse(mx + a * r, my + b * r, r * 0.1, r * 0.05, 0.5, 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = '#ff4fa3'; g.lineWidth = 3; g.beginPath(); g.moveTo(mx - r * 0.1, my + r * 0.55); g.lineTo(mx - r * 0.2, my + r * 0.1); g.lineTo(mx + r * 0.3, my - r * 0.15); g.stroke();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(mx + r * 0.3, my - r * 0.15, r * 0.07, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(mx - r * 0.1, my + r * 0.48); g.lineTo(mx - r * 0.18, my + r * 0.64); g.lineTo(mx - r * 0.02, my + r * 0.64); g.closePath(); g.fill();
+    g.restore();
+    g.strokeStyle = '#111'; g.lineWidth = 4; g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#111'; g.fillRect(mx - r, my + r + 8, r * 2, 9);
+    g.fillStyle = '#4bd16b'; g.fillRect(mx - r + 1, my + r + 9, r * 1.2, 7);
+    g.fillStyle = '#4aa3ff'; g.fillRect(mx - r + 1 + r, my + r + 9, r * 0.98 * 0.7, 7);
+    g.globalAlpha = 1;
   };
   await animar((t) => {
     const p = Math.min(t / 800, 1);
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) painel(i, (1 - suave(limitar((p - i * 0.1) / 0.6))) * (w + inc * 2));
+    if (p > 0.6) hud((p - 0.6) / 0.4);
     return p < 1;
   });
   trocar();
-  await esperar(250);
+  await esperar(450);
   await animar((t) => {
     const p = Math.min(t / 800, 1);
     g.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) painel(i, -suave(limitar((p - (n - 1 - i) * 0.1) / 0.6)) * (w + inc * 2));
+    hud(Math.max(0, 1 - p * 2.5));
     return p < 1;
   });
   c.remove();
 }
 
-// Peças de quatro quadrados encaixando até cobrir a tela (inspirado em The Talos Principle).
-async function talos() {
-  const { c, g, w, h } = criarTela();
-  const tam = Math.max(28, Math.min(44, Math.floor(Math.min(w, h) / 12)));
-  const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
-  const bases = [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]],
-    [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]]];
-  const formas: number[][][] = [];
-  const vistos = new Set<string>();
-  for (const b of bases) {
-    let f = b;
-    for (let r = 0; r < 4; r++) {
-      f = f.map(([x, y]) => [-y, x]);
-      const mx = Math.min(...f.map((q) => q[0])), my = Math.min(...f.map((q) => q[1]));
-      const norm = f.map(([x, y]) => [x - mx, y - my]).sort((a, b2) => a[1] - b2[1] || a[0] - b2[0]);
-      const k = JSON.stringify(norm);
-      if (!vistos.has(k)) { vistos.add(k); formas.push(norm); }
-    }
-  }
-  const livre = Array.from({ length: ny }, () => Array(nx).fill(true));
-  const cores = ['#5ee05e', '#ffd23f', '#ff4b4b', '#c9c9c9', '#5ec8ff'];
-  const pecas: { cels: number[][]; cor: string }[] = [];
-  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-    if (!livre[y][x]) continue;
-    let cels: number[][] = [[x, y]];
-    for (const i of embaralhada(formas.length)) {
-      const f = formas[i];
-      const dx = x - f[0][0], dy = y - f[0][1];
-      const pos = f.map(([a, b]) => [a + dx, b + dy]);
-      if (pos.every(([a, b]) => a >= 0 && a < nx && b < ny && livre[b][a])) { cels = pos; break; }
-    }
-    cels.forEach(([a, b]) => { livre[b][a] = false; });
-    pecas.push({ cels, cor: cores[Math.floor(Math.random() * cores.length)] });
-  }
-  const ESCURO = '#0a0c10';
-  const desenhar = (pc: { cels: number[][]; cor: string }, alfa: number, dy: number) => {
-    pc.cels.forEach(([a, b]) => { g.fillStyle = ESCURO; g.fillRect(a * tam, b * tam + dy, tam, tam); });
-    g.globalAlpha = alfa;
-    pc.cels.forEach(([a, b]) => {
-      g.fillStyle = pc.cor; g.fillRect(a * tam + 3, b * tam + 3 + dy, tam - 6, tam - 6);
-      g.fillStyle = ESCURO; g.globalAlpha = alfa * 0.45; g.fillRect(a * tam + 9, b * tam + 9 + dy, tam - 18, tam - 18); g.globalAlpha = alfa;
-    });
-    g.globalAlpha = 1;
-  };
-  const ordem = embaralhada(pecas.length);
-  await animar((t) => {
-    const p = Math.min(t / 900, 1);
-    g.clearRect(0, 0, w, h);
-    ordem.forEach((k, j) => {
-      const q = limitar((p * 1.3 - (j / pecas.length) * 1.0) / 0.3);
-      if (q > 0) desenhar(pecas[k], q, -(1 - suave(q)) * 24);
-    });
-    return p < 1;
-  });
-  trocar();
-  const saida = embaralhada(pecas.length);
-  await animar((t) => {
-    const p = Math.min(t / 800, 1);
-    g.clearRect(0, 0, w, h);
-    saida.forEach((k, j) => {
-      const q = limitar((p * 1.3 - (j / pecas.length) * 1.0) / 0.3);
-      if (q < 1) desenhar(pecas[k], 1 - q, -suave(q) * 24);
-    });
-    return p < 1;
-  });
-  c.remove();
-}
-
-// Início de batalha (no clima dos jogos antigos de Pokémon), sem piscar a tela:
-// quadrados fecham em espiral, de fora para dentro, e abrem de dentro para fora.
+// Início de batalha (no clima dos jogos de Pokémon), sem piscar a tela: quadrados
+// com uma bola simplificada (metade vermelha, metade branca, faixa e botão) fecham em
+// espiral de fora para dentro e abrem de dentro para fora.
 async function batalha() {
   const { c, g, w, h } = criarTela();
-  const tam = Math.max(32, Math.round(Math.min(w, h) / 10));
+  const tam = Math.max(40, Math.round(Math.min(w, h) / 9));
   const nx = Math.ceil(w / tam), ny = Math.ceil(h / tam);
   const espiral: [number, number][] = [];
   let topo = 0, baixo = ny - 1, esq = 0, dir = nx - 1;
@@ -1185,20 +1054,31 @@ async function batalha() {
     if (topo <= baixo) { for (let x = dir; x >= esq; x--) espiral.push([x, baixo]); baixo--; }
     if (esq <= dir) { for (let y = baixo; y >= topo; y--) espiral.push([esq, y]); esq++; }
   }
+  const bola = (cx: number, cy: number, r: number) => {
+    g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e3350d'; g.beginPath(); g.arc(cx, cy, r, Math.PI, Math.PI * 2); g.fill();
+    g.fillStyle = '#16161a'; g.fillRect(cx - r, cy - r * 0.09, r * 2, r * 0.18);
+    g.beginPath(); g.arc(cx, cy, r * 0.32, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(cx, cy, r * 0.19, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#16161a'; g.lineWidth = Math.max(2, r * 0.09); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  };
   const N = espiral.length;
   let feitos = 0;
   await animar((t) => {
-    const p = Math.min(t / 800, 1);
+    const p = Math.min(t / 900, 1);
     const total = Math.floor(p * N);
-    g.fillStyle = '#0b0b0f';
-    for (; feitos < total; feitos++) { const [x, y] = espiral[feitos]; g.fillRect(x * tam, y * tam, tam, tam); }
+    for (; feitos < total; feitos++) {
+      const [x, y] = espiral[feitos];
+      g.fillStyle = '#1b1d2a'; g.fillRect(x * tam, y * tam, tam, tam);
+      bola(x * tam + tam / 2, y * tam + tam / 2, tam * 0.36);
+    }
     return p < 1;
   });
   trocar();
   await esperar(150);
   let limpos = 0;
   await animar((t) => {
-    const p = Math.min(t / 700, 1);
+    const p = Math.min(t / 800, 1);
     const total = Math.floor(p * N);
     for (; limpos < total; limpos++) { const [x, y] = espiral[N - 1 - limpos]; g.clearRect(x * tam, y * tam, tam, tam); }
     return p < 1;
@@ -1206,9 +1086,161 @@ async function batalha() {
   c.remove();
 }
 
+// The Talos Principle: três ideias (estudo em portfolio/ESTUDO-ANIMACAO-TALOS.md).
+// O jogo é sobre um androide que se pergunta se é uma pessoa. Desenho e textos próprios.
+const TALOS: Record<string, { linhas: string[]; fim: string; iteracao: string; leitura: string; titulo: string }> = {
+  pt: { titulo: 'terminal · biblioteca', linhas: ['> verificando a consciência do usuário...', '> pergunta 1/1: o que torna alguém uma pessoa?', '  [1] ter um corpo humano', '  [2] pensar', '  [3] questionar o que é ser uma pessoa'], fim: '> resposta aceita. iniciando nova iteração...', iteracao: 'iteração 7 · reiniciando', leitura: 'pessoa? 97%' },
+  en: { titulo: 'terminal · library', linhas: ['> checking user consciousness...', '> question 1/1: what makes someone a person?', '  [1] having a human body', '  [2] thinking', '  [3] questioning what being a person means'], fim: '> answer accepted. starting new iteration...', iteracao: 'iteration 7 · rebooting', leitura: 'person? 97%' },
+  es: { titulo: 'terminal · biblioteca', linhas: ['> verificando la consciencia del usuario...', '> pregunta 1/1: ¿qué hace que alguien sea una persona?', '  [1] tener un cuerpo humano', '  [2] pensar', '  [3] cuestionar qué es ser una persona'], fim: '> respuesta aceptada. iniciando nueva iteración...', iteracao: 'iteración 7 · reiniciando', leitura: '¿persona? 97%' },
+  zh: { titulo: '终端 · 图书馆', linhas: ['> 正在验证用户的意识……', '> 问题 1/1：是什么让一个人成为人？', '  [1] 拥有人类的身体', '  [2] 会思考', '  [3] 追问成为人意味着什么'], fim: '> 答案已接受。正在开始新的迭代……', iteracao: '第 7 次迭代 · 重启中', leitura: '人？97%' },
+};
+const textosTalos = () => TALOS[(raiz.lang || 'pt').slice(0, 2)] ?? TALOS.pt;
+
+// 1. Terminal do bibliotecário: uma pergunta sobre o que é ser uma pessoa, a terceira
+// opção é escolhida sozinha e o terminal inicia "nova iteração".
+async function talos() {
+  const { c, g, w, h } = criarTela();
+  const T = textosTalos();
+  const vw = document.documentElement.clientWidth || w;
+  const fs = vw < 520 ? 12 : 14, lh = fs * 1.9;
+  const JW = Math.min(vw - 24, 640), JH = lh * (T.linhas.length + 3) + 44;
+  const jx = vw / 2 - JW / 2, jy = Math.max(16, h * 0.4 - JH / 2);
+  const todas = [...T.linhas, '', T.fim];
+  const total = todas.reduce((s, l) => s + l.length, 0);
+  const janela = (mostrar: number, escolhida: boolean) => {
+    g.fillStyle = '#15181d'; g.fillRect(jx, jy, JW, JH);
+    g.strokeStyle = '#7d8a96'; g.lineWidth = 1.5; g.strokeRect(jx, jy, JW, JH);
+    g.fillStyle = '#262b33'; g.fillRect(jx, jy, JW, 30);
+    g.font = `600 ${fs}px ${MONO}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#aeb8c4'; g.fillText(T.titulo, jx + 14, jy + 15);
+    let resto = mostrar;
+    todas.forEach((l, i) => {
+      if (resto <= 0) return;
+      const parte = l.slice(0, resto);
+      resto -= l.length;
+      const y = jy + 30 + 22 + i * lh;
+      if (i === 4 && escolhida) { g.fillStyle = '#d8dee6'; g.fillRect(jx + 10, y - lh / 2 + 2, JW - 20, lh - 4); g.fillStyle = '#15181d'; }
+      else g.fillStyle = i === todas.length - 1 ? '#8fe3a8' : '#d8dee6';
+      g.fillText(parte, jx + 16, y);
+    });
+  };
+  const ate4 = todas.slice(0, 5).reduce((s, l) => s + l.length, 0);
+  await animar((t) => {
+    const p = Math.min(t / 2300, 1);
+    g.clearRect(0, 0, w, h);
+    g.globalAlpha = Math.min(1, t / 250) * 0.92; g.fillStyle = '#0b0d10'; g.fillRect(0, 0, w, h); g.globalAlpha = Math.min(1, t / 250);
+    const mostrar = Math.floor(Math.min(1, p / 0.85) * total);
+    janela(mostrar, mostrar > ate4 + 4);
+    g.globalAlpha = 1;
+    return p < 1;
+  });
+  g.fillStyle = '#0b0d10'; g.fillRect(0, 0, w, h); janela(total, true);
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 500, 1);
+    c.style.opacity = String(1 - suave(p));
+    return p < 1;
+  });
+  c.remove();
+}
+
+// 2. Despertar do androide: a tela fecha como pálpebras, reinicia e abre com a visão do
+// robô (mira, cantos, linha de varredura e a leitura "pessoa? 97%").
+async function talosOlho() {
+  const { c, g, w, h } = criarTela();
+  const T = textosTalos();
+  const vw = document.documentElement.clientWidth || w;
+  const cy = h / 2, curva = h * 0.12, PALP = '#07080a', AZUL = '#9fe3ff';
+  const palpebras = (abre: number) => { // 0 = fechada, 1 = aberta
+    const meia = (h / 2 + curva) * abre;
+    g.fillStyle = PALP;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, cy - meia + curva); g.quadraticCurveTo(w / 2, cy - meia - curva, 0, cy - meia + curva); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, h); g.lineTo(w, h); g.lineTo(w, cy + meia - curva); g.quadraticCurveTo(w / 2, cy + meia + curva, 0, cy + meia - curva); g.closePath(); g.fill();
+  };
+  const visao = (t: number, alfa: number) => {
+    g.globalAlpha = alfa; g.strokeStyle = AZUL; g.lineWidth = 2;
+    const r = Math.min(vw, h) * 0.12, cx = vw / 2;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(cx - r * 1.5, cy); g.lineTo(cx - r * 0.6, cy); g.moveTo(cx + r * 0.6, cy); g.lineTo(cx + r * 1.5, cy);
+    g.moveTo(cx, cy - r * 1.5); g.lineTo(cx, cy - r * 0.6); g.moveTo(cx, cy + r * 0.6); g.lineTo(cx, cy + r * 1.5); g.stroke();
+    const m = 24, k = 40;
+    [[m, m, 1, 1], [vw - m, m, -1, 1], [m, h - m, 1, -1], [vw - m, h - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+      g.beginPath(); g.moveTo(x, y + sy * k); g.lineTo(x, y); g.lineTo(x + sx * k, y); g.stroke();
+    });
+    const ly = (t / 4) % h;
+    g.globalAlpha = alfa * 0.35; g.fillStyle = AZUL; g.fillRect(0, ly, w, 2);
+    g.globalAlpha = alfa;
+    g.font = `600 13px ${MONO}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = AZUL;
+    g.fillText(T.leitura, m + 8, h - m - 48);
+    g.globalAlpha = 1;
+  };
+  await animar((t) => {
+    const p = Math.min(t / 700, 1);
+    g.clearRect(0, 0, w, h);
+    palpebras(1 - suave(p));
+    return p < 1;
+  });
+  g.fillStyle = PALP; g.fillRect(0, 0, w, h);
+  g.font = `600 13px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = AZUL;
+  g.fillText(T.iteracao, vw / 2, cy);
+  trocar();
+  await esperar(600);
+  await animar((t) => {
+    const p = Math.min(t / 1400, 1);
+    g.clearRect(0, 0, w, h);
+    visao(t, p < 0.75 ? Math.min(1, p * 3) : (1 - p) / 0.25);
+    palpebras(suave(limitar(p / 0.55)));
+    return p < 1;
+  });
+  c.remove();
+}
+
+// 3. Subida da torre: um feixe de luz sobe do meio, se alarga devagar até cobrir tudo
+// (sem piscar) e depois se desfaz de baixo para cima, com partículas subindo.
+async function talosTorre() {
+  const { c, g, w, h } = criarTela();
+  const LUZ = '#f4efe1';
+  const parts = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random() * h, v: 0.08 + Math.random() * 0.2, r: 1 + Math.random() * 2 }));
+  const particulas = (t: number, largura: number, alfa: number) => {
+    g.fillStyle = '#fffbe9';
+    parts.forEach((q) => {
+      const x = w / 2 + (q.x - 0.5) * largura;
+      const y = (q.y - t * q.v + h * 10) % h;
+      g.globalAlpha = alfa * 0.8; g.beginPath(); g.arc(x, y, q.r, 0, Math.PI * 2); g.fill();
+    });
+    g.globalAlpha = 1;
+  };
+  await animar((t) => {
+    const p = Math.min(t / 1300, 1);
+    const larg = 6 + suave(p) * w * 1.3;
+    g.clearRect(0, 0, w, h);
+    const grad = g.createLinearGradient(w / 2 - larg / 2, 0, w / 2 + larg / 2, 0);
+    grad.addColorStop(0, 'rgba(244,239,225,0)'); grad.addColorStop(0.3, LUZ); grad.addColorStop(0.7, LUZ); grad.addColorStop(1, 'rgba(244,239,225,0)');
+    g.globalAlpha = 0.35 + 0.65 * suave(p);
+    g.fillStyle = grad; g.fillRect(w / 2 - larg / 2, 0, larg, h);
+    if (p > 0.7) { g.globalAlpha = (p - 0.7) / 0.3; g.fillStyle = LUZ; g.fillRect(0, 0, w, h); }
+    g.globalAlpha = 1;
+    particulas(t, larg * 0.6, 1);
+    return p < 1;
+  });
+  trocar();
+  await animar((t) => {
+    const p = Math.min(t / 1100, 1);
+    const topo = h * (1 - suave(p)) ; // a luz some de baixo para cima
+    g.clearRect(0, 0, w, h);
+    const grad = g.createLinearGradient(0, topo - 120, 0, topo + 60);
+    grad.addColorStop(0, LUZ); grad.addColorStop(1, 'rgba(244,239,225,0)');
+    g.fillStyle = LUZ; g.fillRect(0, 0, w, Math.max(0, topo - 120));
+    g.fillStyle = grad; g.fillRect(0, topo - 120, w, 180);
+    particulas(t + 1300, w, 1 - p);
+    return p < 1;
+  });
+  c.remove();
+}
+
 const EFEITOS: Record<string, () => Promise<void>> = {
-  matrix, dna, helice, helices, gel, cromatograma, mitose, pcr, pixels, alinhamento, boot, crt, glitch, embaralhar,
-  anel, delorean, hiperespaco, ponte, portal, neon, talos, batalha,
+  matrix, dna, helice, helices, gel, cromatograma, pixels, alinhamento, boot, crt, glitch, embaralhar,
+  anel, delorean, hiperespaco, nave, portal, neon, batalha, talos, 'talos-olho': talosOlho, 'talos-torre': talosTorre,
 };
 
 // Sem ?efeito= na URL, a animação é sorteada pelo sentido da troca. A hélice com
