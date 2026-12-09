@@ -37,7 +37,7 @@ export const destaques: { valor: string; texto: string; publicos: Publicos }[] =
   { valor: 'GA4GH', texto: '全球基因组学与健康联盟（GA4GH）第十届全体大会项目委员会成员（2022）', publicos: { bioinfo: 2, dados: 3 } },
   { valor: 'WHO', texto: '世界卫生组织 SARS-CoV-2 关切变异株全球磋商的巴西代表', publicos: { bioinfo: 4, dados: 5 } },
   { valor: '3 种病毒', texto: '在 Butantan 将 SARS-CoV-2、流感和登革热纳入同一个整合的数据流程', publicos: { dados: 4 } },
-  { valor: '5 篇', texto: '出版物，其中包括一本关于 RNA-Seq 的专著（Atena，2023）', publicos: { bioinfo: 5, biodiv: 3 } },
+  { valor: '5 篇', texto: '科学出版物，包括在《Antibiotics》（2024）等国际期刊发表的论文', publicos: { bioinfo: 5, biodiv: 3 } },
   { valor: '@biodiverbrasil', texto: '基于开放数据的巴西生物多样性科普项目', publicos: { biodiv: 1 } },
 ];
 

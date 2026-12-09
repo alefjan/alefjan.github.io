@@ -12,4 +12,4 @@ npm run dev      # http://localhost:4321
 npm run build    # gera dist/
 ```
 
-Falta: traduções, deploy no GitHub Pages (repo `alefjan/alefjan.github.io`), trocar o link do @biodiverbrasil pelo site quando `biodiverbrasil.com.br` estiver no ar.
+No ar em https://alefjan.github.io (repo `alefjan/alefjan.github.io`; o workflow `.github/workflows/deploy.yml` publica a cada push na `main`). Conteúdo em `src/conteudo/{pt,en,es,zh}.ts` (mesma forma; ao mudar o pt, mudar os outros). Falta: trocar o link do @biodiverbrasil pelo site quando `biodiverbrasil.com.br` estiver no ar.

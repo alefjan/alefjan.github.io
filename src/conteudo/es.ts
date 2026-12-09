@@ -37,7 +37,7 @@ export const destaques: { valor: string; texto: string; publicos: Publicos }[] =
   { valor: 'GA4GH', texto: 'comité de programa de la 10.ª plenaria de la Global Alliance for Genomics and Health (2022)', publicos: { bioinfo: 2, dados: 3 } },
   { valor: 'OMS', texto: 'representante en la consulta mundial sobre variantes de preocupación del SARS-CoV-2', publicos: { bioinfo: 4, dados: 5 } },
   { valor: '3 virus', texto: 'SARS-CoV-2, influenza y dengue en un flujo de datos integrado en el Butantan', publicos: { dados: 4 } },
-  { valor: '5', texto: 'publicaciones, entre ellas un libro sobre RNA-Seq (Atena, 2023)', publicos: { bioinfo: 5, biodiv: 3 } },
+  { valor: '5', texto: 'publicaciones científicas, con artículos en revistas internacionales como Antibiotics (2024)', publicos: { bioinfo: 5, biodiv: 3 } },
   { valor: '@biodiverbrasil', texto: 'proyecto de divulgación sobre la biodiversidad brasileña con datos abiertos', publicos: { biodiv: 1 } },
 ];
 
