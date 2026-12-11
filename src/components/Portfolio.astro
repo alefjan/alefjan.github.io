@@ -85,7 +85,7 @@ const bases = ['a', 'c', 'g', 't'];
       <p class="frase">{C.perfil.frase}</p>
       {versoesTexto.map((v) => <p class="apresentacao" data-so={seletor ? v : undefined}>{C.perfil.apresentacao[v]}</p>)}
       <nav class="contato" aria-label={C.textos.contato}>
-        <a class="botao principal" href={`mailto:${C.contato.email}`}>{C.contato.email}</a>
+        <span class="botao principal email">✉ {C.contato.email}</span>
         {C.contato.links.map((l) => <a class="botao" href={l.url} rel="me noopener" target="_blank">{l.rotulo}</a>)}
       </nav>
       <p class="cmd fim-prompt" aria-hidden="true"><span class="ps">alef@sp:~$</span> <span class="cursor"></span></p>
@@ -174,7 +174,7 @@ const bases = ['a', 'c', 'g', 't'];
 
   <footer>
     <p class="comentario"><span class="ps">alef@sp:~$</span> exit <span class="cinza"># TAA · {C.textos.fim}</span></p>
-    <p><a href={`mailto:${C.contato.email}`}>{C.contato.email}</a> · {C.perfil.local}</p>
+    <p>✉ {C.contato.email} · {C.perfil.local}</p>
   </footer>
 </main>
 
@@ -242,6 +242,7 @@ const bases = ['a', 'c', 'g', 't'];
   .pf .botao:hover { border-color: var(--a); color: var(--a); }
   .pf .botao.principal { background: var(--a); color: #062016; border-color: var(--a); font-weight: 600; }
   .pf .botao.principal:hover { color: #062016; filter: brightness(1.1); }
+  .pf .botao.email:hover { filter: none; cursor: default; }
 
 
   .pf section { margin-top: 44px; }

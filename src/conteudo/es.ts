@@ -155,7 +155,7 @@ export const premios = [
 ];
 
 export const contato = {
-  email: 'alefjcosta@gmail.com',
+  email: 'alefjcosta [arroba] gmail [punto] com',
   links: [
     { rotulo: 'LinkedIn', url: 'https://www.linkedin.com/in/alefjan/' },
     { rotulo: 'Lattes', url: 'http://lattes.cnpq.br/3300321290493784' },
